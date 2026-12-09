@@ -52,6 +52,14 @@ const guideHome = (() => {
     const at = map?.getCenter();
     return at ? {lat:at.lat(),lng:at.lng()} : home;
   }
+  function pickSightOrigin(active, origin) {
+    el('sightPicker').hidden = el('sightCrosshair').hidden = !active;
+    el('explorer').classList.toggle('picking-sight', active);
+    if (active) {
+      if (origin) center(origin.lat,origin.lng);
+      el('sightPickConfirm').focus({preventScroll:true});
+    }
+  }
   function position(lat,lng,recenter) {
     if (!map) return;
     const at = new naver.maps.LatLng(lat,lng);
@@ -136,7 +144,10 @@ const guideHome = (() => {
       const marker = new naver.maps.Marker({map,position:point(item),title:item.nameEn || item.nameKo,icon:{
         content:'<div class="guide-pin pin-'+icon+'">'+svg(icon)+'</div>',anchor:new naver.maps.Point(16,39)
       }});
-      naver.maps.Event.addListener(marker,'click',() => showCard(item));
+      naver.maps.Event.addListener(marker,'click',() => {
+        if (el('sightPicker').hidden) showCard(item);
+        else center(item.mapy/1e7,item.mapx/1e7);
+      });
       return marker;
     });
   }
@@ -157,6 +168,9 @@ const guideHome = (() => {
     try {
       const maps = naver.maps;
       map = new maps.Map('exploreMap',{center:new maps.LatLng(home.lat,home.lng),zoom:16,zoomControl:false});
+      maps.Event.addListener(map,'click',event => {
+        if (!el('sightPicker').hidden && event.coord) map.setCenter(event.coord);
+      });
       new ResizeObserver(([entry]) => {
         const {width,height} = entry.contentRect;
         if (width && height) map.setSize(new maps.Size(Math.round(width),Math.round(height)));
@@ -240,7 +254,7 @@ const guideHome = (() => {
     dismiss();
     draw();
   }
-  return {start,language,copy,weather,openDrawer,closeDrawer,searchOrigin,position,center,selectResult,results,showPinLabel,
+  return {start,language,copy,weather,openDrawer,closeDrawer,searchOrigin,position,center,selectResult,results,showPinLabel,pickSightOrigin,
     walkingMap:() => mapFailed ? null : map,
     restoreCard:() => selected ? showCard(selected) : dismiss()};
 })();

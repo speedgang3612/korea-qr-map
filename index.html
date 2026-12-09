@@ -2315,7 +2315,7 @@
       .route-panel.open { transform: translateX(-50%); }
     }
   </style>
-  <link rel="stylesheet" href="map-home.css">
+  <link rel="stylesheet" href="map-home.css?v=sight-point-1">
 </head>
 
 <body>
@@ -2344,7 +2344,7 @@
       <button class="icon-button" id="menuToggle" data-icon="menu" aria-controls="guideDrawer" aria-expanded="false" aria-label="Open menu"></button>
     </header>
     <div class="map-stage">
-      <div class="map-window"><div id="exploreMap" aria-label="Naver Map"></div></div>
+      <div class="map-window"><div id="exploreMap" aria-label="Naver Map"></div><span id="sightCrosshair" aria-hidden="true" hidden></span></div>
       <nav class="map-chips" aria-label="Explore nearby places">
         <button data-category="restaurant" data-icon="food"><span>Food</span></button>
         <button data-category="cafe" data-icon="cafe"><span>Cafe</span></button>
@@ -2357,6 +2357,11 @@
       </div>
     </div>
     <div class="guide-dock">
+      <section id="sightPicker" hidden>
+        <p id="sightPickHint"></p>
+        <button type="button" id="sightPickConfirm"></button>
+        <button type="button" id="sightPickCancel"></button>
+      </section>
       <section id="walkCard" aria-label="Walking directions" hidden>
         <div class="walk-heading"><div><small id="walkOrigin"></small><h2 id="walkTitle"></h2></div><button class="icon-button" id="walkClose" type="button">×</button></div>
         <strong id="walkMetric"></strong><p id="walkInstruction" role="status"></p><p id="walkNext"></p>
@@ -2524,6 +2529,10 @@
       </div>
       <span class="rp-count" id="rpCount"></span>
     </div>
+    <div id="sightOriginTools" hidden>
+      <button type="button" id="sightPickOpen"></button>
+      <button type="button" id="sightUseGps" hidden></button>
+    </div>
     <div class="rp-body" id="rpBody"></div>
   </div>
 
@@ -2612,7 +2621,7 @@
     </div>
   </div>
 
-  <script src="map-home.js"></script>
+  <script src="map-home.js?v=sight-point-1"></script>
   <script src="walking.js"></script>
   <script>
     // ── Config ──────────────────────────────────────────────
@@ -2723,7 +2732,7 @@
           unsupported: ['GPS not supported', 'Please use a modern browser.'],
           1: ['Location access denied', 'Enable location in browser settings, then try again.'],
           2: ['Location unavailable', 'Move to an open area and try again.'],
-          3: ['Location timed out', 'GPS is slow. Try outside.'],
+          3: ['Location timed out', 'Your browser did not return a position in time.'],
           other: ['Location error', 'Please try again.'],
         },
         tapHint: '👆 Tap to see your location on the map',
@@ -2778,7 +2787,7 @@
           unsupported: ['GPSを利用できません', '新しいブラウザをご利用ください。'],
           1: ['位置情報が許可されていません', 'ブラウザの設定で許可してから、もう一度お試しください。'],
           2: ['現在地を取得できません', '屋外など開けた場所でもう一度お試しください。'],
-          3: ['位置情報の取得に時間がかかっています', '屋外でもう一度お試しください。'],
+          3: ['位置情報の取得がタイムアウトしました', '時間内にブラウザから位置情報を取得できませんでした。'],
           other: ['位置情報エラー', 'もう一度お試しください。'],
         },
         tapHint: '👆 タップして現在地を地図で確認',
@@ -2833,7 +2842,7 @@
           unsupported: ['不支持GPS', '请使用新版浏览器。'],
           1: ['未允许访问位置', '请在浏览器设置中允许后重试。'],
           2: ['无法获取当前位置', '请到开阔处后重试。'],
-          3: ['获取位置超时', 'GPS响应较慢，请在室外重试。'],
+          3: ['获取位置超时', '浏览器未能在时限内提供位置。'],
           other: ['位置错误', '请重试。'],
         },
         tapHint: '👆 点击查看当前位置地图',
@@ -2888,7 +2897,7 @@
           unsupported: ['無法使用 GPS', '請使用支援定位的瀏覽器。'],
           1: ['尚未允許存取位置', '請在瀏覽器設定中開啟定位權限後再試一次。'],
           2: ['無法取得目前位置', '請移至空曠處再試一次。'],
-          3: ['定位逾時', 'GPS 訊號較弱，請到室外再試一次。'],
+          3: ['定位逾時', '瀏覽器未能在時限內提供位置。'],
           other: ['定位失敗', '請再試一次。'],
         },
         tapHint: '👆 點一下，在地圖上查看目前位置',
@@ -2995,7 +3004,10 @@
       if (locationUiState === 'error') {
         const errorCopy = t.locationErrors[lastLocationErrorCode] || t.locationErrors.other;
         setBar('error', errorCopy[0], errorCopy[1]);
-        if (sightsPanelOpen) showError(errorCopy.join(' · '));
+        if (sightsPanelOpen && !manualSightOrigin) {
+          showError(errorCopy.join(' · '));
+          document.getElementById('sightUseGps').hidden = false;
+        }
         retryButton.textContent = t.locationRetry;
         return;
       }
@@ -3006,6 +3018,7 @@
     function setLang(lang) {
       if (!SUPPORTED_LANGS.includes(lang)) lang = 'EN';
       currentLang = lang;
+      syncSightPickerText();
       guideHome.language(lang);
       document.documentElement.lang = Intl.getCanonicalLocales(lang)[0];
       // i18n 텍스트 교체
@@ -3250,9 +3263,46 @@
     // ── Results Panel ────────────────────────────────────────
     let resultsVersion = 0;
     let sightsPanelOpen = false;
+    let manualSightOrigin = null;
+    const sightPickCopy = {
+      EN: {choose:'Choose on map', hint:'Tap the map or move it to place the pin at your location.', confirm:'Find sights here', cancel:'Cancel', near:'Near selected point'},
+      JA: {choose:'地図で位置を選ぶ', hint:'地図をタップするか動かして、ピンを現在地に合わせてください。', confirm:'ここで周辺を検索', cancel:'キャンセル', near:'選択した地点の周辺'},
+      'ZH-HANS': {choose:'在地图上选点', hint:'轻触或移动地图，将标记对准你的位置。', confirm:'搜索这里的景点', cancel:'取消', near:'所选位置附近'},
+      'ZH-HANT': {choose:'在地圖上選點', hint:'點選或移動地圖，將圖釘對準你的位置。', confirm:'搜尋這裡的景點', cancel:'取消', near:'所選位置附近'}
+    };
+    function syncSightPickerText() {
+      const copy = sightPickCopy[currentLang];
+      document.getElementById('sightPickOpen').textContent = copy.choose;
+      document.getElementById('sightUseGps').textContent = i18n[currentLang].locationCta;
+      document.getElementById('sightPickHint').textContent = copy.hint;
+      document.getElementById('sightPickConfirm').textContent = copy.confirm;
+      document.getElementById('sightPickCancel').textContent = copy.cancel;
+    }
+    document.getElementById('sightPickOpen').onclick = () => {
+      if (!guideHome.walkingMap()) { showError(guideHome.copy().unavailable); return; }
+      closeResults();
+      guideHome.pickSightOrigin(true, manualSightOrigin);
+    };
+    document.getElementById('sightPickConfirm').onclick = () => {
+      const at = guideHome.walkingMap()?.getCenter();
+      if (!at) return;
+      manualSightOrigin = {lat:at.lat(), lng:at.lng()};
+      guideHome.pickSightOrigin(false);
+      searchNearby('sights');
+    };
+    document.getElementById('sightPickCancel').onclick = () => {
+      guideHome.pickSightOrigin(false);
+      searchNearby('sights');
+    };
+    document.getElementById('sightUseGps').onclick = () => {
+      manualSightOrigin = null;
+      if (locationReady) guideHome.center(userLat,userLng);
+      searchNearby('sights', true);
+    };
     function openPanel(cat) {
       ++resultsVersion;
       sightsPanelOpen = false;
+      document.getElementById('sightOriginTools').hidden = true;
       lastItems = [];
       guideHome.closeDrawer();
       document.getElementById('rpIcon').textContent = cat.icon;
@@ -3796,20 +3846,29 @@
     }
 
     // ── Main Search Flow ─────────────────────────────────────
-    async function searchNearby(type) {
-      const { lat, lng } = guideHome.searchOrigin();
+    async function searchNearby(type, retryLocation = false) {
+      const picked = type === 'sights' && manualSightOrigin;
+      const { lat, lng } = picked || guideHome.searchOrigin();
       const cat = CATS[type];
       const title = type === 'sights' ? regionalCopy[currentLang].title : currentLang === 'EN' ? cat.label :
         stripHtml(document.getElementById('card-label-' + type).innerHTML.replace(/<br\s*\/?>/gi, ' '));
       openPanel({ icon: cat.icon, label: title });
       sightsPanelOpen = type === 'sights';
-      if (sightsPanelOpen && !locationReady) {
+      if (sightsPanelOpen) {
+        document.getElementById('sightOriginTools').hidden = false;
+        document.getElementById('sightUseGps').hidden = !picked && locationUiState !== 'error';
+      }
+      if (sightsPanelOpen && !locationReady && !picked) {
+        if (locationUiState === 'error' && !retryLocation) {
+          syncLocationCopy();
+          return;
+        }
         document.getElementById('rpBody').textContent = i18n[currentLang].locationLoading;
         initLocation();
         return;
       }
       const token = resultsVersion;
-      const originLabel = locationReady ? guideHome.copy().gps : guideHome.copy().near;
+      const originLabel = picked ? sightPickCopy[currentLang].near : locationReady ? guideHome.copy().gps : guideHome.copy().near;
       showLoading();
       try {
         let items;
@@ -4313,11 +4372,11 @@
           userLng = pos.coords.longitude;
           locationReady = true;
           locationUiState = 'success';
-          if (firstFix && sightsPanelOpen) searchNearby('sights');
+          if (firstFix && sightsPanelOpen && !manualSightOrigin) searchNearby('sights');
           if (!firstFix && lastAreaFix && haversine(lastAreaFix.lat, lastAreaFix.lng, userLat, userLng) < 100) return;
           lastAreaFix = {lat:userLat, lng:userLng};
           if (regionalSearch && haversine(userLat, userLng, regionalSearch.lat, regionalSearch.lng) > 5000) setRegionalView(false);
-          guideHome.position(userLat, userLng, firstFix);
+          guideHome.position(userLat, userLng, firstFix && !manualSightOrigin && document.getElementById('sightPicker').hidden);
           const geocodeToken = ++locationGeocodeToken;
           const geocodeLang = currentLang;
           Object.keys(addrCache).forEach(lang => delete addrCache[lang]);
@@ -4357,7 +4416,7 @@
           lastLocationErrorCode = err.code;
           syncLocationCopy();
         },
-        { enableHighAccuracy: !lowAccuracy, timeout: 20000, maximumAge: 0 }
+        { enableHighAccuracy: !lowAccuracy, timeout: 20000, maximumAge: lowAccuracy ? 60000 : 0 }
       );
     }
 
@@ -4389,6 +4448,10 @@
     });
     document.addEventListener('keydown', e => {
       if (e.key !== 'Escape') return;
+      if (!document.getElementById('sightPicker').hidden) {
+        document.getElementById('sightPickCancel').click();
+        return;
+      }
       if (!document.getElementById('languageMenu').hidden) {
         closeLanguageMenu({ restoreFocus: true });
         return;
