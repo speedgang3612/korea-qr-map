@@ -3167,14 +3167,15 @@
     }
 
     // ── DeepL Translation ────────────────────────────────────
-    async function deepLTranslate(texts) {
+    async function deepLTranslate(texts, signal) {
       if (!texts.length) return [];
       const res = await fetch(`${WORKER_BASE}/api/deepl`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ text: texts, target_lang: currentLang })
+        body: JSON.stringify({ text: texts, target_lang: currentLang }),
+        signal
       });
       if (!res.ok) throw new Error(`DeepL API ${res.status}`);
       const d = await res.json();
@@ -3834,8 +3835,15 @@
             return button;
           }));
         }
-        show(labels);
-        try { show(await deepLTranslate(labels)); } catch { /* Keep local place names when translation is unavailable. */ }
+        const translation = new AbortController();
+        const timeout = setTimeout(() => translation.abort(), 6000);
+        try {
+          show(await deepLTranslate(labels, translation.signal));
+        } catch {
+          show(labels);
+        } finally {
+          clearTimeout(timeout);
+        }
       } catch {
         if (regionalSearch !== search) return;
         const retry = document.createElement('button');
