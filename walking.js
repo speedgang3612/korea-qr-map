@@ -53,7 +53,8 @@ const walkGuide = (() => {
   const strings = {
     EN:{walk:'Walk',station:'From Myeongdong Station',gps:'From your location',loading:'Finding a walking route…',start:'Start walking',stop:'End walk',options:'Other routes',waiting:'Waiting for your current location…',weak:'GPS is imprecise. Waiting for a better fix.',lost:'Location unavailable. Check location access and try again.',off:'You appear to be off the route.',reroute:'Recalculate from here',retry:'Try again',arrived:'You have arrived',done:'Done',next:'Next',left:'remaining',min:'min',error:'Walking route unavailable. Try again or choose another route.',missing:'Route geometry is unavailable for this trip.',map:'The map is unavailable. Reload to try again.',close:'Close walking directions',follow:'Follow the marked walking route.',sample:'Local preview',current:'Your location',route:'Walking route'},
     JA:{walk:'徒歩',station:'明洞駅から',gps:'現在地から',loading:'徒歩経路を検索中…',start:'徒歩案内を開始',stop:'案内を終了',options:'他の経路',waiting:'現在地を確認中…',weak:'位置精度が低いため更新を待っています。',lost:'位置情報を確認して再試行してください。',off:'経路から外れています。',reroute:'現在地から再検索',retry:'再試行',arrived:'目的地に到着しました',done:'完了',next:'次',left:'残り',min:'分',error:'徒歩経路を取得できません。',missing:'この経路の座標を取得できません。',map:'地図を読み込めません。',close:'経路を閉じる',follow:'地図の徒歩経路に沿って進んでください。',sample:'ローカルプレビュー',current:'現在地',route:'徒歩経路'},
-    'ZH-HANS':{walk:'步行',station:'从明洞站出发',gps:'从当前位置出发',loading:'正在查询步行路线…',start:'开始步行',stop:'结束导航',options:'其他路线',waiting:'正在获取当前位置…',weak:'定位精度不足，正在等待更新。',lost:'无法定位，请检查位置权限后重试。',off:'您已偏离路线。',reroute:'从这里重新规划',retry:'重试',arrived:'已到达目的地',done:'完成',next:'下一步',left:'剩余',min:'分钟',error:'暂时无法获取步行路线。',missing:'此路线暂无坐标数据。',map:'地图暂不可用。',close:'关闭步行导航',follow:'请沿地图上的步行路线前进。',sample:'本地预览',current:'当前位置',route:'步行路线'}
+    'ZH-HANS':{walk:'步行',station:'从明洞站出发',gps:'从当前位置出发',loading:'正在查询步行路线…',start:'开始步行',stop:'结束导航',options:'其他路线',waiting:'正在获取当前位置…',weak:'定位精度不足，正在等待更新。',lost:'无法定位，请检查位置权限后重试。',off:'您已偏离路线。',reroute:'从这里重新规划',retry:'重试',arrived:'已到达目的地',done:'完成',next:'下一步',left:'剩余',min:'分钟',error:'暂时无法获取步行路线。',missing:'此路线暂无坐标数据。',map:'地图暂不可用。',close:'关闭步行导航',follow:'请沿地图上的步行路线前进。',sample:'本地预览',current:'当前位置',route:'步行路线'},
+    'ZH-HANT':{walk:'步行',station:'從明洞站出發',gps:'從目前位置出發',loading:'正在搜尋步行路線…',start:'開始步行',stop:'結束導航',options:'其他路線',waiting:'正在取得目前位置…',weak:'定位精確度不足，正在等待更新。',lost:'無法定位，請檢查位置權限後重試。',off:'您已偏離路線。',reroute:'從這裡重新規劃',retry:'重試',arrived:'已抵達目的地',done:'完成',next:'下一步',left:'剩餘',min:'分鐘',error:'暫時無法取得步行路線。',missing:'這條路線暫無座標資料。',map:'暫時無法使用地圖。',close:'關閉步行導航',follow:'請沿著地圖上標示的步行路線前進。',sample:'本機預覽',current:'目前位置',route:'步行路線'}
   };
   let trip, watch = null, fixTimer, objects = [], translationId = 0;
   const t = () => strings[currentLang];
@@ -65,7 +66,8 @@ const walkGuide = (() => {
   const entranceText = {
     EN:{door:'Entrance',end:'Route end',note:m=>`B marks the route end. The bell-tower entrance is about ${m} m from B in a straight line.`,path:'The orange dashes mark the courtyard footway toward the bell tower.',sign:'Follow the signs to the main cathedral and look for the doorway under the bell tower.',near:'You are near the bell-tower entrance. Check the doorway in front of you.',approach:'The route ends here. Continue on foot to the bell-tower entrance.',distance:m=>`About ${m} m to the entrance · straight-line estimate`,confirm:'I’m at the entrance',confirmed:'Arrival at the entrance confirmed',map:'Entrance map'},
     JA:{door:'入口',end:'経路の終点',note:m=>`Bは経路の終点です。鐘楼下の入口はBから直線で約${m}mです。`,path:'オレンジ色の破線は鐘楼に向かう広場の歩道です。',sign:'大聖堂の案内標識に従い、鐘楼下の扉を確認してください。',near:'鐘楼の入口付近です。目の前の扉を確認してください。',approach:'ここで経路は終了です。鐘楼下の入口まで歩いてください。',distance:m=>`入口まで直線で約${m}m`,confirm:'入口に着きました',confirmed:'入口への到着を確認しました',map:'入口の地図'},
-    'ZH-HANS':{door:'入口',end:'路线终点',note:m=>`B 是路线终点。钟楼下的入口距 B 直线约 ${m} 米。`,path:'橙色虚线表示穿过广场、通往钟楼的人行道。',sign:'请沿主教堂指示牌步行，留意钟楼下的门。',near:'您已接近钟楼入口，请确认眼前的门。',approach:'路线到此结束，请继续步行至钟楼下的入口。',distance:m=>`距入口直线约 ${m} 米`,confirm:'我已到达入口',confirmed:'已确认到达入口',map:'入口地图'}
+    'ZH-HANS':{door:'入口',end:'路线终点',note:m=>`B 是路线终点。钟楼下的入口距 B 直线约 ${m} 米。`,path:'橙色虚线表示穿过广场、通往钟楼的人行道。',sign:'请沿主教堂指示牌步行，留意钟楼下的门。',near:'您已接近钟楼入口，请确认眼前的门。',approach:'路线到此结束，请继续步行至钟楼下的入口。',distance:m=>`距入口直线约 ${m} 米`,confirm:'我已到达入口',confirmed:'已确认到达入口',map:'入口地图'},
+    'ZH-HANT':{door:'入口',end:'路線終點',note:m=>`B 是路線終點，距離鐘樓下方的入口直線約 ${m} 公尺。`,path:'橘色虛線標示穿越廣場、通往鐘樓的步道。',sign:'請跟著主教座堂的指標前進，留意鐘樓下方的入口。',near:'您已接近鐘樓入口，請確認眼前的門。',approach:'路線到此結束，請繼續步行至鐘樓下方的入口。',distance:m=>`距入口直線約 ${m} 公尺`,confirm:'我已抵達入口',confirmed:'已確認抵達入口',map:'入口地圖'}
   };
   const doorCopy = () => entranceText[currentLang];
   function doorIcon() {
@@ -151,7 +153,8 @@ const walkGuide = (() => {
     if (s.state==='error' && s.localKeyMissing) instruction={
       EN:'Local preview: configure the Kakao REST key, or preview Myeongdong Station to Myeongdong Cathedral.',
       JA:'ローカルプレビューではカカオのキーを設定するか、明洞駅から明洞聖堂までの経路を選んでください。',
-      'ZH-HANS':'本地预览需配置 Kakao 密钥，或选择明洞站到明洞圣堂的示例路线。'
+      'ZH-HANS':'本地预览需配置 Kakao 密钥，或选择明洞站到明洞圣堂的示例路线。',
+      'ZH-HANT':'本機預覽需設定 Kakao 金鑰，或選擇從明洞站前往明洞聖堂的範例路線。'
     }[currentLang];
     if (s.shape) {
       const fraction=Math.max(0,1-s.progress/s.shape.length);

@@ -24,7 +24,7 @@ const ALLOWED_ORIGINS = [
 
 const KAKAO_CATEGORY_CODES = new Set(['AD5', 'CS2', 'HP8', 'PM9', 'AT4']);
 const NAVER_SORT_OPTIONS = new Set(['random', 'comment']);
-const DEEPL_TARGET_LANGUAGES = new Set(['EN', 'JA', 'ZH-HANS']);
+const DEEPL_TARGET_LANGUAGES = new Set(['EN', 'JA', 'ZH-HANS', 'ZH-HANT']);
 const MAX_TRANSLATION_ITEMS = 24;
 const MAX_TRANSLATION_ITEM_LENGTH = 200;
 const MAX_TRANSLATION_TOTAL_LENGTH = 3000;

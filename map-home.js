@@ -3,7 +3,8 @@ const guideHome = (() => {
   const words = {
     EN: { query: 'Where to?', menu: 'Explore Korea', chips: ['Food','Cafe','Transit','Sights'], live:'Seoul Live', weather:'Weather', help:'Emergency', go:'Directions', view:'Show on map', near:'Near map center', gps:'Near your location', unavailable:'Map unavailable. Reload to try again.', close:'Close', place:'Place', sights:'Seoul sights', zoom:['Zoom in','Zoom out'] },
     JA: { query: 'どこに行きますか？', menu: '韓国を探索', chips: ['グルメ','カフェ','交通','観光'], live:'ソウル・ライブ', weather:'天気', help:'緊急連絡先', go:'経路案内', view:'地図で表示', near:'地図の中心付近', gps:'現在地付近', unavailable:'地図を読み込めません。再読み込みしてください。', close:'閉じる', place:'場所', sights:'ソウルの観光地', zoom:['拡大','縮小'] },
-    'ZH-HANS': { query:'想去哪里？', menu:'探索韩国', chips:['美食','咖啡','交通','景点'], live:'首尔实时', weather:'天气', help:'紧急电话', go:'路线', view:'在地图上显示', near:'地图中心附近', gps:'当前位置附近', unavailable:'地图加载失败，请刷新重试。', close:'关闭', place:'地点', sights:'首尔景点', zoom:['放大','缩小'] }
+    'ZH-HANS': { query:'想去哪里？', menu:'探索韩国', chips:['美食','咖啡','交通','景点'], live:'首尔实时', weather:'天气', help:'紧急电话', go:'路线', view:'在地图上显示', near:'地图中心附近', gps:'当前位置附近', unavailable:'地图加载失败，请刷新重试。', close:'关闭', place:'地点', sights:'首尔景点', zoom:['放大','缩小'] },
+    'ZH-HANT': { query:'想去哪裡？', menu:'探索韓國', chips:['美食','咖啡','交通','景點'], live:'首爾即時人潮', weather:'天氣', help:'緊急聯絡', go:'路線', view:'在地圖上顯示', near:'地圖中心附近', gps:'目前位置附近', unavailable:'無法載入地圖，請重新整理。', close:'關閉', place:'地點', sights:'觀光景點', zoom:['放大','縮小'] }
   };
   const paths = {
     search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
@@ -210,7 +211,7 @@ const guideHome = (() => {
     };
     window.navermap_authFailure = failed;
     const sdk = document.createElement('script');
-    sdk.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=h6lriwqixr&language='+({EN:'en',JA:'ja','ZH-HANS':'zh'}[lang]);
+    sdk.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=h6lriwqixr&language='+({EN:'en',JA:'ja','ZH-HANS':'zh','ZH-HANT':'zh'}[lang]);
     sdk.onload = initialize;
     sdk.onerror = failed;
     document.head.append(sdk);

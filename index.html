@@ -2338,6 +2338,7 @@
           <button class="language-option active" type="button" role="menuitemradio" aria-checked="true" data-lang="EN" onclick="chooseLanguage('EN')">English</button>
           <button class="language-option" type="button" role="menuitemradio" aria-checked="false" data-lang="JA" onclick="chooseLanguage('JA')">日本語</button>
           <button class="language-option" type="button" role="menuitemradio" aria-checked="false" data-lang="ZH-HANS" onclick="chooseLanguage('ZH-HANS')">简体中文</button>
+          <button class="language-option" type="button" role="menuitemradio" aria-checked="false" data-lang="ZH-HANT" onclick="chooseLanguage('ZH-HANT')">繁體中文</button>
         </div>
       </div>
       <button class="icon-button" id="menuToggle" data-icon="menu" aria-controls="guideDrawer" aria-expanded="false" aria-label="Open menu"></button>
@@ -2581,7 +2582,8 @@
       <div class="route-panel-langs" aria-label="Route language">
         <button class="route-lang-btn active" data-route-lang="EN" onclick="setLang('EN')">EN</button>
         <button class="route-lang-btn" data-route-lang="JA" onclick="setLang('JA')">JA</button>
-        <button class="route-lang-btn" data-route-lang="ZH-HANS" onclick="setLang('ZH-HANS')">中</button>
+        <button class="route-lang-btn" data-route-lang="ZH-HANS" onclick="setLang('ZH-HANS')">简中</button>
+        <button class="route-lang-btn" data-route-lang="ZH-HANT" onclick="setLang('ZH-HANT')">繁中</button>
       </div>
     </div>
     <div class="route-panel-body" id="routePanelBody"></div>
@@ -2693,6 +2695,12 @@
         visitNow: '✅ 现在适合前往。', quieter: (time, pct) => `🕒 建议${time}左右前往，预计比现在少${pct}%的人。`,
         directions: '路线', share: '分享', unavailable: '暂时无法获取拥挤信息。', retry: '重试',
       },
+      'ZH-HANT': {
+        kicker: '首爾即時人潮', title: '即時人潮', top5: '📊 首爾熱門景點即時人潮', people: '預估人數', updated: '更新時間',
+        relaxed: '人潮稀少', normal: '一般', busy: '擁擠', veryBusy: '非常擁擠', unknown: '暫無資料',
+        visitNow: '✅ 現在適合前往。', quieter: (time, pct) => `🕒 建議 ${time} 左右前往，預估人潮會比現在少 ${pct}%。`,
+        directions: '路線', share: '分享', unavailable: '暫時無法取得人潮資訊。', retry: '重試',
+      },
     };
 
     // ── i18n ────────────────────────────────────────────────
@@ -2703,6 +2711,7 @@
         heroBody: 'Find nearby places and get walking or transit directions from your current location.',
         trustLocal: 'Korean local route data', trustModes: 'Walking & transit', trustSignup: 'No sign-up',
         chooseLanguage: 'Choose language',
+        searchLoading:'Searching nearby places…', searchEmpty:'No results found', searchHint:'Try a different area or check your location settings.', searchError:'Could not load places', naverFallback:'Open Naver Map instead', found:n=>`${n} found`, emergency:'🆘 EMERGENCY · 24H', linkCopied:'🔗 Link copied',
         weatherLoading: '⏳ Loading weather…', weatherTap: 'Tap for details', weatherUnavailable: '🌐 Weather unavailable', liveMap: 'Live Map',
         locationPrompt: 'Start from where you are', locationPromptDetail: 'Find nearby places and local directions.',
         locationCta: 'Use my location', locationDisclosure: 'Location is used to show nearby places, weather and calculate routes.',
@@ -2757,6 +2766,7 @@
         heroBody: '現在地から、周辺スポットと徒歩・公共交通のルートを検索できます。',
         trustLocal: '韓国の現地ルートデータ', trustModes: '徒歩・公共交通', trustSignup: '登録不要',
         chooseLanguage: '言語を選択',
+        searchLoading:'周辺のスポットを検索中…', searchEmpty:'該当する場所がありません', searchHint:'別のエリアで試すか、位置情報の設定を確認してください。', searchError:'場所を取得できませんでした', naverFallback:'NAVERマップで開く', found:n=>`${n}件`, emergency:'🆘 緊急連絡先 · 24時間', linkCopied:'🔗 リンクをコピーしました',
         weatherLoading: '⏳ 天気を読み込み中…', weatherTap: '詳細を見る', weatherUnavailable: '🌐 天気情報を取得できません', liveMap: '現在地マップ',
         locationPrompt: '現在地から探す', locationPromptDetail: '周辺スポットと現地ルートを検索します。',
         locationCta: '現在地を使う', locationDisclosure: '位置情報は、周辺情報・天気の表示とルート検索に使用します。',
@@ -2811,6 +2821,7 @@
         heroBody: '根据当前位置，查找附近地点以及步行或公共交通路线。',
         trustLocal: '韩国本地路线数据', trustModes: '步行与公共交通', trustSignup: '无需注册',
         chooseLanguage: '选择语言',
+        searchLoading:'正在搜索附近地点…', searchEmpty:'未找到地点', searchHint:'请尝试其他区域或检查定位设置。', searchError:'无法加载地点', naverFallback:'在 NAVER 地图中打开', found:n=>`找到 ${n} 个地点`, emergency:'🆘 紧急电话 · 24小时', linkCopied:'🔗 已复制链接',
         weatherLoading: '⏳ 正在加载天气…', weatherTap: '查看详情', weatherUnavailable: '🌐 无法获取天气信息', liveMap: '当前位置地图',
         locationPrompt: '从当前位置开始', locationPromptDetail: '查找附近地点和本地路线。',
         locationCta: '使用当前位置', locationDisclosure: '位置信息用于显示附近地点、天气和规划路线。',
@@ -2859,6 +2870,51 @@
         tipToggle: '使用方法',
         tipText: '使用GPS查找附近地点，并直接在浏览器中查看韩国本地的步行或公共交通路线。',
       },
+      'ZH-HANT': {
+        subtitle: '韓國在地路線 · 免安裝 App',
+        heroTitle: '免裝 App，輕鬆遊韓國。',
+        heroBody: '從目前位置搜尋附近地點，查看步行或大眾運輸路線。',
+        trustLocal: '韓國在地路線資料', trustModes: '步行與大眾運輸', trustSignup: '免註冊',
+        chooseLanguage: '選擇語言',
+        searchLoading:'正在搜尋附近地點…', searchEmpty:'找不到地點', searchHint:'請試試其他區域，或檢查定位設定。', searchError:'無法載入地點', naverFallback:'在 NAVER 地圖中開啟', found:n=>`找到 ${n} 個地點`, emergency:'🆘 緊急聯絡 · 24 小時', linkCopied:'🔗 已複製連結',
+        weatherLoading: '⏳ 正在載入天氣…', weatherTap: '點一下查看詳情', weatherUnavailable: '🌐 暫時無法取得天氣資訊', liveMap: '即時地圖',
+        locationPrompt: '從目前位置出發', locationPromptDetail: '搜尋附近地點與路線。',
+        locationCta: '使用我的位置', locationDisclosure: '我們會使用您的位置顯示附近地點與天氣，並規劃路線。',
+        locationLoading: '正在定位…', locationLoadingDetail: '請允許存取位置',
+        locationFound: '📍 已取得目前位置', locationFoundDetail: '正在載入地址…', locationReadyToast: '✅ 已取得位置，請選擇需要的服務。',
+        locationRetry: '重新定位',
+        locationErrors: {
+          unsupported: ['無法使用 GPS', '請使用支援定位的瀏覽器。'],
+          1: ['尚未允許存取位置', '請在瀏覽器設定中開啟定位權限後再試一次。'],
+          2: ['無法取得目前位置', '請移至空曠處再試一次。'],
+          3: ['定位逾時', 'GPS 訊號較弱，請到室外再試一次。'],
+          other: ['定位失敗', '請再試一次。'],
+        },
+        tapHint: '👆 點一下，在地圖上查看目前位置',
+        subway: '找地鐵站', subwaySub: '最近的地鐵站', bus: '找公車站', busSub: '附近的公車站',
+        restaurant: '找餐廳', restaurantSub: '附近的餐廳', convenience: '找便利商店', convenienceSub: '附近的 24 小時商店',
+        naverBtn: '📱 NAVER 地圖', naverSub1: '詳細路線', naverSub2: '⚙️ 可在設定中切換為中文',
+        googleBtn: '🗺️ Google 地圖', googleSub1: '快速查詢 · 中文', googleSub2: '⚠️ 在韓國顯示的路線可能有誤差',
+        openMaps: '🧭 查看路線', mapChooseTitle: '想怎麼前往？', mapChooseSubtitle: name => `前往${name}的路線`,
+        walkRouteTitle: '步行', walkRouteNote: '使用韓國地圖資料規劃步行路線', transitRouteTitle: '大眾運輸', transitRouteNote: '地鐵與公車路線',
+        noDownload: '免下載', appOptions: '也可以使用已安裝的地圖 App', routeLocationRequired: '請允許存取位置以開始導航。', routeUnavailable: '暫時無法提供前往此地的路線。',
+        routeBack: '← 返回', routePanelTitle: '路線指引', routeLoading: '正在搜尋路線…', routeKicker: 'Kakao 在地路線',
+        routeStepsTitle: '逐步指引', routeDistance: '距離', routeTime: '預估時間', routeTransfers: '轉乘', routeFare: '車資',
+        routeMinutes: value => `${value} 分鐘`, routeHours: (hours, minutes) => `${hours} 小時 ${minutes} 分鐘`, routeTransferValue: value => `${value} 次`, routeFareValue: value => `₩${value.toLocaleString('zh-Hant')}`,
+        routeTranslatedNotice: '路線資料由 Kakao 提供，指引文字為自動翻譯。行進時請留意現場路標與周遭環境。', routeTruncated: '僅顯示前 24 個步驟。',
+        routeOpenKakao: '在 Kakao 地圖查看詳細路線（韓文）', routeTryWeb: '使用 Kakao 網頁版查詢路線', routeErrorTitle: '無法載入路線', routeErrorBody: '請重試，或開啟 Kakao 網頁版路線。', routeRetry: '重試',
+        naverMapNote: '開啟已安裝的 App', kakaoMapNote: '開啟已安裝的 App', googleMapNote: '在熟悉的地圖上查看地點',
+        installTitle: app => `下載 ${app}`, installDesc: app => `未偵測到 ${app}。安裝後即可使用完整地圖功能。`,
+        continueWeb: '繼續使用瀏覽器', close: '關閉', iosDownload: '🍎 下載 iPhone 版 →', androidDownload: '🤖 下載 Android 版 →',
+        naverLanguage: '<strong>語言設定</strong>NAVER 地圖 → 設定 → 語言', kakaoLanguage: '<strong>語言</strong>KakaoMap 支援英文和韓文。',
+        spots: ['明洞', 'N首爾塔', '聖水', 'COEX', '江南', '弘大', '廣藏市場', '益善洞', '南大門市場'],
+        spotQueries: ['明洞', 'N首爾塔', '聖水快閃店街區', 'COEX', '江南站', '弘大', '廣藏市場', '益善洞', '南大門市場'],
+        emgPoliceLabel: '警察', emgPoliceSub: '報案與治安', emgFireLabel: '消防救護', emgFireSub: '火警與緊急救護', emgTourLabel: '韓國旅遊諮詢專線', emgTourSub: '24 小時服務',
+        hospital: '醫院與藥局', hospitalSub: '附近的醫院與藥局', exchange: '外幣兌換', exchangeSub: '附近的換匯處',
+        accommodation: '住宿', accommodationSub: '飯店與民宿', cafe: '咖啡廳', cafeSub: '咖啡與飲品',
+        wdFeels: '體感溫度', wdHumidity: '濕度', wdWind: '風速', wdSunrise: '日出', wdSunset: '日落',
+        tipToggle: '使用方式', tipText: '開啟定位即可搜尋附近地點，直接在瀏覽器中查看步行或大眾運輸路線。',
+      },
     };
 
     // ── State ───────────────────────────────────────────────
@@ -2883,8 +2939,8 @@
     let weatherUiState = 'loading';
 
     // ── Language ────────────────────────────────────────────
-    const SUPPORTED_LANGS = ['EN', 'JA', 'ZH-HANS'];
-    const LANGUAGE_SHORT = { EN: 'EN', JA: 'JA', 'ZH-HANS': '中' };
+    const LANGUAGE_SHORT = { EN: 'EN', JA: 'JA', 'ZH-HANS': '简中', 'ZH-HANT': '繁中' };
+    const SUPPORTED_LANGS = Object.keys(LANGUAGE_SHORT);
 
     function getPreferredLanguage() {
       try {
@@ -2893,7 +2949,11 @@
       } catch (_) { }
       const browserLang = String(navigator.languages?.[0] || navigator.language || 'en').toLowerCase();
       if (browserLang.startsWith('ja')) return 'JA';
-      if (browserLang.startsWith('zh')) return 'ZH-HANS';
+      if (browserLang.startsWith('zh')) {
+        try {
+          return new Intl.Locale(browserLang).maximize().script === 'Hant' ? 'ZH-HANT' : 'ZH-HANS';
+        } catch (_) { return 'ZH-HANS'; }
+      }
       return 'EN';
     }
 
@@ -2945,7 +3005,7 @@
       if (!SUPPORTED_LANGS.includes(lang)) lang = 'EN';
       currentLang = lang;
       guideHome.language(lang);
-      document.documentElement.lang = lang === 'EN' ? 'en' : (lang === 'JA' ? 'ja' : 'zh-Hans');
+      document.documentElement.lang = Intl.getCanonicalLocales(lang)[0];
       // i18n 텍스트 교체
       const t = i18n[lang];
       document.getElementById('languageCurrent').textContent = LANGUAGE_SHORT[lang];
@@ -2976,6 +3036,7 @@
       document.getElementById('card-label-cafe').innerHTML = t.cafe;
       document.getElementById('card-pill-cafe').textContent = t.cafeSub;
       document.getElementById('emg-label-police').textContent = t.emgPoliceLabel;
+      document.querySelector('.emg-box-header').textContent = t.emergency;
       document.getElementById('emg-sub-police').textContent = t.emgPoliceSub;
       document.getElementById('emg-label-fire').textContent = t.emgFireLabel;
       document.getElementById('emg-sub-fire').textContent = t.emgFireSub;
@@ -3151,7 +3212,7 @@
 
     // ── Reverse Geocoding (다국어 위치바용) ───────────────────
     async function reverseGeocodeLocalized(lat, lng, lang) {
-      const bdcLang = { EN: 'en', JA: 'ja', 'ZH-HANS': 'zh' }[lang] || 'en';
+      const bdcLang = { EN: 'en', JA: 'ja', 'ZH-HANS': 'zh', 'ZH-HANT': 'zh-Hant' }[lang] || 'en';
       const url = `https://api.bigdatacloud.net/data/reverse-geocode-client` +
         `?latitude=${lat}&longitude=${lng}&localityLanguage=${bdcLang}`;
       const res = await fetch(url);
@@ -3205,7 +3266,7 @@
       document.getElementById('rpBody').innerHTML = `
     <div class="loading-state">
       <div class="spinner"></div>
-      <p>Searching nearby places<br>and translating to English…</p>
+      <p>${i18n[currentLang].searchLoading}</p>
     </div>`;
     }
 
@@ -3218,9 +3279,9 @@
       icon.className = 'msg-icon';
       icon.textContent = '⚠️';
       const title = document.createElement('h3');
-      title.textContent = 'Something went wrong';
+      title.textContent = i18n[currentLang].searchError;
       const message = document.createElement('p');
-      message.textContent = String(msg || 'Please try again.');
+      message.textContent = String(msg || i18n[currentLang].routeRetry);
       state.append(icon, title, message);
 
       if (fallbackUrl) {
@@ -3229,7 +3290,7 @@
         fallback.href = fallbackUrl;
         fallback.target = '_blank';
         fallback.rel = 'noopener noreferrer';
-        fallback.textContent = 'Open Naver Map instead';
+        fallback.textContent = i18n[currentLang].naverFallback;
         state.appendChild(fallback);
       }
       body.replaceChildren(state);
@@ -3239,15 +3300,15 @@
       document.getElementById('rpBody').innerHTML = `
     <div class="msg-state">
       <div class="msg-icon">🔍</div>
-      <h3>No results found</h3>
-      <p>Try again in a different area or check your location settings.</p>
+      <h3>${i18n[currentLang].searchEmpty}</h3>
+      <p>${i18n[currentLang].searchHint}</p>
     </div>`;
     }
 
     function renderResults(items) {
       guideHome.results(items);
-      document.getElementById('rpCount').textContent = `${items.length} found`;
       const t = i18n[currentLang];
+      document.getElementById('rpCount').textContent = t.found(items.length);
       const list = document.createElement('div');
       list.className = 'result-list';
 
@@ -3787,7 +3848,8 @@
     const regionalCopy = {
       EN: {title:'Nearby sights', loading:'Finding nearby sights…', empty:'No sights found within 5 km.', error:'Could not load nearby sights.'},
       JA: {title:'周辺の観光スポット', loading:'周辺の観光スポットを検索中…', empty:'5km以内に観光スポットが見つかりません。', error:'観光スポットを取得できませんでした。'},
-      'ZH-HANS': {title:'附近景点', loading:'正在查找附近景点…', empty:'5公里内未找到景点。', error:'暂时无法获取附近景点。'}
+      'ZH-HANS': {title:'附近景点', loading:'正在查找附近景点…', empty:'5公里内未找到景点。', error:'暂时无法获取附近景点。'},
+      'ZH-HANT': {title:'附近景點', loading:'正在搜尋附近景點…', empty:'方圓 5 公里內沒有找到景點。', error:'暫時無法載入附近景點。'}
     };
 
     function setRegionalView(active) {
@@ -3838,8 +3900,13 @@
         const translation = new AbortController();
         const timeout = setTimeout(() => translation.abort(), 6000);
         try {
-          show(await deepLTranslate(labels, translation.signal));
-        } catch {
+          const names = await deepLTranslate(labels, translation.signal);
+          if (currentLang === 'ZH-HANT' && labels.some((_, i) => !names[i] || /\p{Script=Hangul}/u.test(names[i]))) {
+            throw new Error('Incomplete Traditional Chinese place names');
+          }
+          show(names);
+        } catch (error) {
+          if (currentLang === 'ZH-HANT') throw error;
           show(labels);
         } finally {
           clearTimeout(timeout);
@@ -4026,7 +4093,7 @@
         if (navigator.share) await navigator.share(payload);
         else {
           await navigator.clipboard.writeText(payload.url);
-          showToast('🔗 Link copied');
+          showToast(i18n[currentLang].linkCopied);
         }
       } catch (error) {
         if (error.name !== 'AbortError') console.warn('Share failed:', error);
