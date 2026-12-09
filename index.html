@@ -2370,7 +2370,7 @@
         <button id="placeDirections" data-icon="arrow"><span>Directions</span></button>
       </section>
       <div id="guideUtilities">
-        <button id="liveShortcut" data-icon="live"><span id="seoulShortcutText"><small>Seoul Live</small><strong id="liveAreaName">Myeongdong</strong><span id="liveLevel" hidden></span></span><span id="regionalShortcutText" hidden></span></button>
+      <button id="liveShortcut" data-icon="live"><span id="seoulShortcutText"><small>Seoul Live</small><strong id="liveAreaName"></strong><span id="liveLevel" hidden></span></span><span id="regionalShortcutText" hidden></span></button>
         <button id="weatherShortcut" data-icon="weather"><span>Weather</span></button>
         <button id="emergencyShortcut" data-icon="phone"><span>Emergency</span></button>
       </div>
@@ -2620,6 +2620,7 @@
     const WORKER_BASE = 'https://korea-guide-api.speedgang3612.workers.dev';
 
     const CATS = {
+      sights: { query:'관광명소', icon:'◈', kakaoCategories:[{code:'AT4',max:6}], kakaoRadius:5000 },
       subway: { query: '지하철역', label: 'Subway Stations', icon: '🚇' },
       bus: { query: '버스정류장', label: 'Bus Stops', icon: '🚌' },
       accommodation: {
@@ -2936,7 +2937,7 @@
     let lastLocationErrorCode = null;
     let locationWatchId = null;
     let locationGeocodeToken = 0;
-    let weatherUiState = 'loading';
+    let weatherUiState = 'idle';
 
     // ── Language ────────────────────────────────────────────
     const LANGUAGE_SHORT = { EN: 'EN', JA: 'JA', 'ZH-HANS': '简中', 'ZH-HANT': '繁中' };
@@ -2994,6 +2995,7 @@
       if (locationUiState === 'error') {
         const errorCopy = t.locationErrors[lastLocationErrorCode] || t.locationErrors.other;
         setBar('error', errorCopy[0], errorCopy[1]);
+        if (sightsPanelOpen) showError(errorCopy.join(' · '));
         retryButton.textContent = t.locationRetry;
         return;
       }
@@ -3058,12 +3060,14 @@
           `${det.dataset.emoji} ${locName} · ${det.dataset.temp}°C`;
         document.getElementById('weatherArrow').textContent = '▾';
       } else {
-        document.getElementById('weatherText').textContent = weatherUiState === 'error' ? t.weatherUnavailable : t.weatherLoading;
-        document.getElementById('weatherArrow').textContent = weatherUiState === 'error' ? '' : t.weatherTap;
+        document.getElementById('weatherText').textContent = weatherUiState === 'idle' ? guideHome.copy().weather :
+          weatherUiState === 'error' ? t.weatherUnavailable : t.weatherLoading;
+        document.getElementById('weatherArrow').textContent = '';
       }
       const routePanelOpen = document.getElementById('routePanel').classList.contains('open');
       if (document.getElementById('rp').classList.contains('open') && !routePanelOpen) {
-        retranslate();
+        if (sightsPanelOpen) searchNearby('sights');
+        else retranslate();
       }
       if (lastCrowdData) renderCrowd(lastCrowdData);
       if (routePanelOpen && lastRouteData) {
@@ -3245,8 +3249,10 @@
 
     // ── Results Panel ────────────────────────────────────────
     let resultsVersion = 0;
+    let sightsPanelOpen = false;
     function openPanel(cat) {
       ++resultsVersion;
+      sightsPanelOpen = false;
       lastItems = [];
       guideHome.closeDrawer();
       document.getElementById('rpIcon').textContent = cat.icon;
@@ -3258,6 +3264,7 @@
 
     function closeResults() {
       ++resultsVersion;
+      sightsPanelOpen = false;
       document.getElementById('rp').classList.remove('open');
       document.body.classList.remove('rp-open');
     }
@@ -3345,7 +3352,7 @@
             String(item.nameEn || item.nameKo || ''),
             Number(item.mapx) || 0,
             Number(item.mapy) || 0,
-            String(item.kakaoId || '')
+            String(item.kakaoId || ''), item.hantName
           );
         });
 
@@ -3792,9 +3799,15 @@
     async function searchNearby(type) {
       const { lat, lng } = guideHome.searchOrigin();
       const cat = CATS[type];
-      const title = currentLang === 'EN' ? cat.label :
+      const title = type === 'sights' ? regionalCopy[currentLang].title : currentLang === 'EN' ? cat.label :
         stripHtml(document.getElementById('card-label-' + type).innerHTML.replace(/<br\s*\/?>/gi, ' '));
       openPanel({ icon: cat.icon, label: title });
+      sightsPanelOpen = type === 'sights';
+      if (sightsPanelOpen && !locationReady) {
+        document.getElementById('rpBody').textContent = i18n[currentLang].locationLoading;
+        initLocation();
+        return;
+      }
       const token = resultsVersion;
       const originLabel = locationReady ? guideHome.copy().gps : guideHome.copy().near;
       showLoading();
@@ -3822,7 +3835,7 @@
           items = docs.slice(0,12).map(d => ({
             nameKo:d.place_name, addrKo:d.road_address_name || d.address_name || '',
             mapx:Math.round(Number(d.x)*1e7), mapy:Math.round(Number(d.y)*1e7),
-            dist:Number(d.distance), kakaoId:d.id, icon:type === 'restaurant' ? 'food' : type === 'cafe' ? 'cafe' : 'locate'
+            dist:Number(d.distance), kakaoId:d.id, icon:type === 'sights' ? 'sights' : type === 'restaurant' ? 'food' : type === 'cafe' ? 'cafe' : 'locate'
           }));
         }
         if (token !== resultsVersion) return;
@@ -3832,7 +3845,8 @@
         let translated = [];
         try { translated = await deepLTranslate(texts); } catch (error) { console.warn('Translation unavailable',error); }
         if (token !== resultsVersion) return;
-        renderResults(items.map((item,i) => ({...item,nameEn:translated[i*2] || item.nameKo,addrEn:item.addrEn || translated[i*2+1] || item.addrKo})));
+        renderResults(items.map((item,i) => ({...item,nameEn:translated[i*2] || item.nameKo,addrEn:item.addrEn || translated[i*2+1] || item.addrKo,
+          hantName:type === 'sights' && currentLang === 'ZH-HANT' && !/\p{Script=Hangul}/u.test(translated[i*2] || '') ? translated[i*2] : undefined})));
         document.getElementById('rpCount').textContent = originLabel + ' · ' + items.length;
       } catch (error) {
         if (token === resultsVersion) showError(error.message, spotNaverUrl(cat.query));
@@ -4190,6 +4204,7 @@
     let weatherRequest = 0;
     async function fetchWeather(lat, lng, district) {
       const request = ++weatherRequest;
+      weatherUiState = 'loading';
       const locName = district || 'My Location';
       try {
         const res = await fetch(
@@ -4298,6 +4313,7 @@
           userLng = pos.coords.longitude;
           locationReady = true;
           locationUiState = 'success';
+          if (firstFix && sightsPanelOpen) searchNearby('sights');
           if (!firstFix && lastAreaFix && haversine(lastAreaFix.lat, lastAreaFix.lng, userLat, userLng) < 100) return;
           lastAreaFix = {lat:userLat, lng:userLng};
           if (regionalSearch && haversine(userLat, userLng, regionalSearch.lat, regionalSearch.lng) > 5000) setRegionalView(false);
@@ -4307,7 +4323,7 @@
           Object.keys(addrCache).forEach(lang => delete addrCache[lang]);
           if (!getRequestedArea() && !currentLiveArea) {
             const nearest = nearestSupportedSpot(userLat, userLng);
-            if (nearest && nearest.dist <= 15) loadCrowd(nearest.areaCode);
+            if (nearest && nearest.dist <= 15000) loadCrowd(nearest.areaCode);
           }
           setBar('success', i18n[currentLang].locationFound, i18n[currentLang].locationFoundDetail);
           if (firstFix) showToast(i18n[currentLang].locationReadyToast);
@@ -4389,8 +4405,7 @@
     guideHome.start();
     const requestedArea = getRequestedArea();
     if (requestedArea) guideHome.openDrawer("liveSpotsScroll");
-    loadCrowd(requestedArea || SPOTS[0].areaCode);
-    fetchWeather(SPOTS[0].lat, SPOTS[0].lng, 'Myeongdong');
+    if (requestedArea) loadCrowd(requestedArea);
     initPreviouslyGrantedLocation();
   </script>
 </body>

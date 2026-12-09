@@ -122,7 +122,7 @@ const guideHome = (() => {
     walkGuide.close(false);
     selected = item;
     showPinLabel(item.hantName,item.mapx/1e7,item.mapy/1e7);
-    el('placeKind').textContent = item.icon === 'sights' ? copy().sights : item.icon === 'transit' ? copy().chips[2] : copy().place;
+    el('placeKind').textContent = item.icon === 'sights' ? copy().chips[3] : item.icon === 'transit' ? copy().chips[2] : copy().place;
     el('placeName').textContent = item.nameEn || item.nameKo;
     el('placeAddress').textContent = [item.nameKo !== item.nameEn && item.nameEn ? item.nameKo : '', item.addrEn || item.addrKo].filter(Boolean).join(' · ');
     el('placeCard').hidden = false;
@@ -209,8 +209,7 @@ const guideHome = (() => {
     };
     document.querySelectorAll('[data-category]').forEach(button => button.onclick = () => {
       const type = button.dataset.category;
-      if (type === 'sights') showMatches(landmarks.filter(p=>p.icon==='sights'),'◈',copy().sights);
-      else searchNearby(type);
+      searchNearby(type);
     });
     el('placeSearch').onsubmit = async event => {
       event.preventDefault();
