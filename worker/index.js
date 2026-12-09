@@ -22,7 +22,7 @@ const ALLOWED_ORIGINS = [
   'https://speedgang3612.github.io',
 ];
 
-const KAKAO_CATEGORY_CODES = new Set(['AD5', 'CS2', 'HP8', 'PM9']);
+const KAKAO_CATEGORY_CODES = new Set(['AD5', 'CS2', 'HP8', 'PM9', 'AT4']);
 const NAVER_SORT_OPTIONS = new Set(['random', 'comment']);
 const DEEPL_TARGET_LANGUAGES = new Set(['EN', 'JA', 'ZH-HANS']);
 const MAX_TRANSLATION_ITEMS = 24;

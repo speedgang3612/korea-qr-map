@@ -2369,7 +2369,7 @@
         <button id="placeDirections" data-icon="arrow"><span>Directions</span></button>
       </section>
       <div id="guideUtilities">
-        <button id="liveShortcut" data-icon="live"><span><small>Seoul Live</small><strong id="liveAreaName">Myeongdong</strong><span id="liveLevel" hidden></span></span></button>
+        <button id="liveShortcut" data-icon="live"><span id="seoulShortcutText"><small>Seoul Live</small><strong id="liveAreaName">Myeongdong</strong><span id="liveLevel" hidden></span></span><span id="regionalShortcutText" hidden></span></button>
         <button id="weatherShortcut" data-icon="weather"><span>Weather</span></button>
         <button id="emergencyShortcut" data-icon="phone"><span>Emergency</span></button>
       </div>
@@ -2446,9 +2446,14 @@
       <p class="location-disclosure" id="locationDisclosure">Location is used to show nearby places, weather and calculate routes.</p>
     </div>
 
-    <section class="live-spots" aria-label="Popular Seoul live spots">
+    <section class="live-spots" id="seoulSpotList" aria-label="Popular Seoul live spots">
       <div class="live-spots-label" id="liveSpotsLabel">📊 POPULAR SEOUL LIVE</div>
       <div class="live-spots-scroll" id="liveSpotsScroll"></div>
+    </section>
+
+    <section class="live-spots" id="regionalSpots" hidden aria-labelledby="regionalTitle">
+      <div class="live-spots-label" id="regionalTitle"></div>
+      <div class="live-spots-scroll" id="regionalList" aria-live="polite"></div>
     </section>
 
     <section class="crowd-card" id="crowdCard" aria-live="polite">
@@ -2664,6 +2669,9 @@
       { emoji: '🏙️', searchKo: '코엑스', nameEn: 'COEX', fixedQuery: '코엑스', areaCode: 'POI001', lat: 37.5117, lng: 127.0592 },
       { emoji: '🌆', searchKo: '강남역', nameEn: 'Gangnam', fixedQuery: '강남역 10번출구', areaCode: 'POI014', lat: 37.4979, lng: 127.0276 },
       { emoji: '🎸', searchKo: '홍대', nameEn: 'Hongdae', fixedQuery: '홍대걷고싶은거리', areaCode: 'POI007', lat: 37.5563, lng: 126.9236 },
+      { emoji: '🥟', searchKo: '광장시장', nameEn: 'Gwangjang Market', fixedQuery: '광장시장 북2문', areaCode: 'POI060', lat: 37.570724, lng: 127.000475 },
+      { emoji: '🏘️', searchKo: '익선동', nameEn: 'Ikseon-dong', fixedQuery: '익선동한옥거리', areaCode: 'POI116', lat: 37.573437, lng: 126.989776 },
+      { emoji: '🛍️', searchKo: '남대문시장', nameEn: 'Namdaemun Market', fixedQuery: '남대문시장', areaCode: 'POI115', lat: 37.559182, lng: 126.977627 },
     ];
 
     const LIVE_I18N = {
@@ -2729,8 +2737,8 @@
         installTitle: app => `Get ${app}`, installDesc: app => `${app} was not detected. Install it to continue with its full map experience.`,
         continueWeb: 'Continue in browser', close: 'Close', iosDownload: '🍎 Download for iPhone →', androidDownload: '🤖 Download for Android →',
         naverLanguage: '<strong>Language</strong>Open Naver Map → Settings → Language', kakaoLanguage: '<strong>Language</strong>KakaoMap supports English and Korean.',
-        spots: ['Myeongdong', 'N Seoul Tower', 'Seongsu', 'COEX', 'Gangnam', 'Hongdae'],
-        spotQueries: ['Myeongdong', 'N Seoul Tower', 'Seongsu Popup Street', 'COEX', 'Gangnam Station', 'Hongdae'],
+        spots: ['Myeongdong', 'N Seoul Tower', 'Seongsu', 'COEX', 'Gangnam', 'Hongdae', 'Gwangjang Market', 'Ikseon-dong', 'Namdaemun Market'],
+        spotQueries: ['Myeongdong', 'N Seoul Tower', 'Seongsu Popup Street', 'COEX', 'Gangnam Station', 'Hongdae', 'Gwangjang Market', 'Ikseon-dong', 'Namdaemun Market'],
         emgPoliceLabel: 'Police', emgPoliceSub: 'Crime & Safety',
         emgFireLabel: 'Ambulance', emgFireSub: 'Fire & Medical',
         emgTourLabel: 'Korea Travel Helpline', emgTourSub: '24h · EN / JA / ZH',
@@ -2783,8 +2791,8 @@
         installTitle: app => `${app}を入手`, installDesc: app => `${app}が見つかりません。アプリの地図機能を利用するにはインストールしてください。`,
         continueWeb: 'ブラウザで続ける', close: '閉じる', iosDownload: '🍎 iPhone版をダウンロード →', androidDownload: '🤖 Android版をダウンロード →',
         naverLanguage: '<strong>言語設定</strong>Naver Map → 設定 → 言語', kakaoLanguage: '<strong>言語</strong>KakaoMapは英語と韓国語に対応しています。',
-        spots: ['明洞', 'Nソウルタワー', '聖水', 'COEX', '江南', '弘大'],
-        spotQueries: ['明洞', 'Nソウルタワー', '聖水ポップアップ通り', 'COEX', '江南駅', '弘大'],
+        spots: ['明洞', 'Nソウルタワー', '聖水', 'COEX', '江南', '弘大', '広蔵市場', '益善洞', '南大門市場'],
+        spotQueries: ['明洞', 'Nソウルタワー', '聖水ポップアップ通り', 'COEX', '江南駅', '弘大', '広蔵市場', '益善洞', '南大門市場'],
         emgPoliceLabel: '警察', emgPoliceSub: '犯罪・安全',
         emgFireLabel: '救急', emgFireSub: '火災・医療',
         emgTourLabel: '観光案内', emgTourSub: '24時間対応',
@@ -2837,8 +2845,8 @@
         installTitle: app => `获取${app}`, installDesc: app => `未检测到${app}。安装后可使用该应用的完整地图功能。`,
         continueWeb: '在浏览器中继续', close: '关闭', iosDownload: '🍎 下载iPhone版 →', androidDownload: '🤖 下载Android版 →',
         naverLanguage: '<strong>语言设置</strong>Naver Map → 设置 → 语言', kakaoLanguage: '<strong>语言</strong>KakaoMap支持英语和韩语。',
-        spots: ['明洞', 'N首尔塔', '圣水', 'COEX', '江南', '弘大'],
-        spotQueries: ['明洞', 'N首尔塔', '圣水快闪街', 'COEX', '江南站', '弘大'],
+        spots: ['明洞', 'N首尔塔', '圣水', 'COEX', '江南', '弘大', '广藏市场', '益善洞', '南大门市场'],
+        spotQueries: ['明洞', 'N首尔塔', '圣水快闪街', 'COEX', '江南站', '弘大', '广藏市场', '益善洞', '南大门市场'],
         emgPoliceLabel: '警察', emgPoliceSub: '犯罪与安全',
         emgFireLabel: '救护车', emgFireSub: '火灾与医疗',
         emgTourLabel: '旅游热线', emgTourSub: '24小时服务',
@@ -2860,6 +2868,8 @@
     let busStopsData = null; // 서울시 버스정류장 JSON 캐시
     let subwayStationsData = null; // 서울시 지하철역 JSON 캐시
     let currentLiveArea = null;
+    let regionalSearch = null;
+    let lastAreaFix = null;
     let lastCrowdData = null;
     let lastRouteData = null;
     let lastRouteMode = null;
@@ -2977,6 +2987,7 @@
       updateRoutePanelText();
       renderSpots();
       renderLiveSpots();
+      if (regionalSearch) loadRegionalSpots(userLat, userLng, regionalSearch.region, true);
       if (document.getElementById('weatherDetail').dataset.feelsLike) {
         updateWeatherDetail();
         // 날씨 바 지역명도 현재 언어로 갱신
@@ -3003,7 +3014,7 @@
           setBar('success', '📍 ' + addrCache[lang], '');
         } else {
           reverseGeocodeLocalized(userLat, userLng, lang)
-            .then(addr => {
+            .then(({address:addr}) => {
               addrCache[lang] = addr;
               setBar('success', '📍 ' + addr, '');
             })
@@ -3149,7 +3160,10 @@
       const admins = d.localityInfo?.administrative || [];
       const gu = admins.find(a => a.adminLevel === 6)?.name || '';
       const city = d.city || '';
-      return gu && city ? `${gu}, ${city}` : gu || city || '';
+      return {
+        address: gu && city ? `${gu}, ${city}` : gu || city || '',
+        region: d.countryCode === 'KR' ? d.principalSubdivisionCode : ''
+      };
     }
 
     // ── DeepL Translation ────────────────────────────────────
@@ -3769,10 +3783,75 @@
     }
 
     // ── Seoul real-time crowd ─────────────────────────────────
+    const regionalCopy = {
+      EN: {title:'Nearby sights', loading:'Finding nearby sights…', empty:'No sights found within 5 km.', error:'Could not load nearby sights.'},
+      JA: {title:'周辺の観光スポット', loading:'周辺の観光スポットを検索中…', empty:'5km以内に観光スポットが見つかりません。', error:'観光スポットを取得できませんでした。'},
+      'ZH-HANS': {title:'附近景点', loading:'正在查找附近景点…', empty:'5公里内未找到景点。', error:'暂时无法获取附近景点。'}
+    };
+
+    function setRegionalView(active) {
+      document.getElementById('regionalSpots').hidden = !active;
+      document.getElementById('regionalShortcutText').hidden = !active;
+      document.getElementById('seoulShortcutText').hidden = active;
+      document.getElementById('seoulSpotList').hidden = active;
+      document.getElementById('crowdCard').hidden = active;
+      if (!active) regionalSearch = null;
+    }
+
+    async function loadRegionalSpots(lat, lng, region, force = false) {
+      if (!region || region === 'KR-11' || getRequestedArea()) {
+        setRegionalView(false);
+        return;
+      }
+      if (!force && regionalSearch?.region === region && haversine(lat, lng, regionalSearch.lat, regionalSearch.lng) < 1000) return;
+      const search = regionalSearch = {lat, lng, region};
+      const copy = regionalCopy[currentLang];
+      const list = document.getElementById('regionalList');
+      setRegionalView(true);
+      document.getElementById('regionalShortcutText').textContent = copy.title;
+      document.getElementById('regionalTitle').textContent = copy.title;
+      list.textContent = copy.loading;
+      try {
+        const places = await kakaoSearch('AT4', lat, lng, 5000, 6);
+        if (regionalSearch !== search) return;
+        if (!places.length) { list.textContent = copy.empty; return; }
+        const labels = places.map(place => place.place_name);
+        function show(names) {
+          if (regionalSearch !== search) return;
+          list.replaceChildren(...places.map((place, i) => {
+            const button = document.createElement('button');
+            const distance = document.createElement('small');
+            button.type = 'button';
+            button.className = 'live-spot-btn';
+            const name = names[i] || labels[i];
+            distance.textContent = fmtDist(Number(place.distance));
+            button.append(name, distance);
+            button.onclick = () => {
+              guideHome.closeDrawer();
+              guideHome.selectResult({icon:'sights', nameKo:labels[i], nameEn:name, addrKo:place.road_address_name || place.address_name,
+                mapx:Math.round(Number(place.x)*1e7), mapy:Math.round(Number(place.y)*1e7), kakaoId:place.id});
+            };
+            return button;
+          }));
+        }
+        show(labels);
+        try { show(await deepLTranslate(labels)); } catch { /* Keep local place names when translation is unavailable. */ }
+      } catch {
+        if (regionalSearch !== search) return;
+        const retry = document.createElement('button');
+        retry.className = 'live-spot-btn';
+        retry.textContent = LIVE_I18N[currentLang].retry;
+        retry.onclick = () => loadRegionalSpots(userLat, userLng, region, true);
+        list.replaceChildren(copy.error, retry);
+      }
+    }
+
     function renderLiveSpots() {
       const names = i18n[currentLang].spots;
       document.getElementById('liveSpotsLabel').textContent = LIVE_I18N[currentLang].top5;
-      document.getElementById('liveSpotsScroll').innerHTML = SPOTS.map((spot, index) => `
+      const displayOrder = SPOTS.map((spot, index) => ({ spot, index }))
+        .sort((a, b) => a.spot.nameEn.localeCompare(b.spot.nameEn, 'en'));
+      document.getElementById('liveSpotsScroll').innerHTML = displayOrder.map(({ spot, index }) => `
         <button class="live-spot-btn ${spot.areaCode === currentLiveArea ? 'active' : ''}"
                 onclick="selectLiveSpot(${index})"
                 aria-pressed="${spot.areaCode === currentLiveArea}">
@@ -4131,13 +4210,13 @@
       locationWatchId = navigator.geolocation.watchPosition(
         pos => {
           const firstFix = !locationReady;
-          const previousLat = userLat;
-          const previousLng = userLng;
           userLat = pos.coords.latitude;
           userLng = pos.coords.longitude;
           locationReady = true;
           locationUiState = 'success';
-          if (!firstFix && previousLat !== null && haversine(previousLat, previousLng, userLat, userLng) < 100) return;
+          if (!firstFix && lastAreaFix && haversine(lastAreaFix.lat, lastAreaFix.lng, userLat, userLng) < 100) return;
+          lastAreaFix = {lat:userLat, lng:userLng};
+          if (regionalSearch && haversine(userLat, userLng, regionalSearch.lat, regionalSearch.lng) > 5000) setRegionalView(false);
           guideHome.position(userLat, userLng, firstFix);
           const geocodeToken = ++locationGeocodeToken;
           const geocodeLang = currentLang;
@@ -4149,8 +4228,9 @@
           setBar('success', i18n[currentLang].locationFound, i18n[currentLang].locationFoundDetail);
           if (firstFix) showToast(i18n[currentLang].locationReadyToast);
           reverseGeocodeLocalized(userLat, userLng, geocodeLang)
-            .then(addr => {
+            .then(({address:addr, region}) => {
               if (geocodeToken !== locationGeocodeToken) return;
+              loadRegionalSpots(userLat, userLng, region);
               userDistrict = addr;
               addrCache[geocodeLang] = addr;
               if (currentLang === geocodeLang) setBar('success', '📍 ' + addr, '');
@@ -4170,6 +4250,9 @@
             return;
           }
           locationReady = false;
+          ++locationGeocodeToken;
+          lastAreaFix = null;
+          setRegionalView(false);
           locationUiState = 'error';
           lastLocationErrorCode = err.code;
           syncLocationCopy();

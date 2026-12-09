@@ -175,7 +175,7 @@ const guideHome = (() => {
       if (event.shiftKey && document.activeElement === first) {event.preventDefault(); last.focus();}
       if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
     });
-    el('liveShortcut').onclick = () => openDrawer('liveSpotsScroll');
+    el('liveShortcut').onclick = () => openDrawer(el('regionalSpots').hidden ? 'liveSpotsScroll' : 'regionalSpots');
     el('weatherShortcut').onclick = () => openDrawer('weatherBar');
     el('emergencyShortcut').onclick = () => openDrawer('emergencyContacts');
     el('locate').onclick = () => { if (locationReady) center(userLat,userLng); else { openDrawer('locationBar'); initLocation(); } };
