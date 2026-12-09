@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://oapi.map.naver.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://oapi.map.naver.com https://nrbe.pstatic.net/styles/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; upgrade-insecure-requests" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-800PGMFEHK"></script>
   <script>
@@ -19,7 +19,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script type="text/javascript" src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=h6lriwqixr"></script>
   <style>
     *,
     *::before,
@@ -472,6 +471,7 @@
 
     /* ── Live Map Card ── */
     .live-map-card {
+      position: relative;
       width: 100%;
       background: var(--card);
       border-radius: 16px;
@@ -510,6 +510,28 @@
       width: 100%;
       height: 130px
     }
+
+    #miniMap iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .live-map-close {
+      display: none;
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .live-map-card.open .live-map-close { display: block; }
 
     /* category grid */
     .grid {
@@ -2293,20 +2315,19 @@
       .route-panel.open { transform: translateX(-50%); }
     }
   </style>
+  <link rel="stylesheet" href="map-home.css">
 </head>
 
 <body>
 
-  <canvas id="starfield" aria-hidden="true"></canvas>
-
-  <!-- ── Main Page ── -->
-  <div class="page">
-    <header class="header-new">
-      <div class="brand-mark" aria-hidden="true"><span class="brand-path"></span></div>
-      <div class="header-center">
-        <h1 id="mainTitle">Korea Guide</h1>
-        <p id="headerSubtitle" class="header-sub">Local directions · No app needed</p>
-      </div>
+  <main id="explorer">
+    <header class="guide-header">
+      <h1 class="wordmark"><span class="roof-logo" aria-hidden="true"><i></i><b></b></span>Korea Guide</h1>
+      <form id="placeSearch" role="search">
+        <button type="submit" data-icon="search" aria-label="Search"></button>
+        <input id="placeQuery" type="search" required maxlength="100" autocomplete="off" placeholder="Where to?" aria-label="Where to?">
+        <button type="button" id="locate" data-icon="locate" aria-label="Use my location"></button>
+      </form>
       <div class="language-picker" id="languagePicker">
         <button class="language-toggle" id="languageToggle" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="languageMenu" aria-label="Choose language" onclick="toggleLanguageMenu()">
           <span class="language-globe" aria-hidden="true"></span>
@@ -2319,102 +2340,45 @@
           <button class="language-option" type="button" role="menuitemradio" aria-checked="false" data-lang="ZH-HANS" onclick="chooseLanguage('ZH-HANS')">简体中文</button>
         </div>
       </div>
+      <button class="icon-button" id="menuToggle" data-icon="menu" aria-controls="guideDrawer" aria-expanded="false" aria-label="Open menu"></button>
     </header>
-
-    <section class="utility-hero" aria-labelledby="heroTitle">
-      <h2 id="heroTitle">Get around Korea without another app.</h2>
-      <p id="heroBody">Find nearby places and get walking or transit directions from your current location.</p>
-      <div class="trust-line" aria-label="Service highlights">
-        <span id="trustLocal">Korean local route data</span>
-        <span id="trustModes">Walking &amp; transit</span>
-        <span id="trustSignup">No sign-up</span>
-      </div>
-    </section>
-
-    <!-- ── Info Card (location + weather) ── -->
-    <div class="location-bar" id="locationBar">
-      <div class="info-row">
-        <div class="info-icon-box"><span>📍</span></div>
-        <div class="info-text">
-          <strong id="locStatus">Use your location</strong>
-          <span id="locDetail" class="info-sub">Shared with map and weather providers for nearby results</span>
-        </div>
-      </div>
-      <div class="info-divider"></div>
-      <div class="info-weather-row" id="weatherBar" onclick="toggleWeatherDetail()" role="button" aria-expanded="false">
-        <span id="weatherText" class="info-weather-text">⏳ Loading weather…</span>
-        <span id="weatherArrow" class="info-tap" aria-hidden="true">Tap for details</span>
-      </div>
-      <div id="weatherDetail" class="weather-detail"></div>
-      <span id="tapHint" style="display:none"></span>
-      <button class="retry-btn" id="retryBtn" onclick="event.stopPropagation();initLocation()" style="display:block">Use my location</button>
-      <p class="location-disclosure" id="locationDisclosure">Location is used to show nearby places, weather and calculate routes.</p>
-    </div>
-
-    <section class="live-spots" aria-label="Popular Seoul live spots">
-      <div class="live-spots-label" id="liveSpotsLabel">📊 POPULAR SEOUL LIVE</div>
-      <div class="live-spots-scroll" id="liveSpotsScroll"></div>
-    </section>
-
-    <section class="crowd-card" id="crowdCard" aria-live="polite">
-      <div class="crowd-head">
-        <div>
-          <span class="crowd-kicker" id="crowdKicker">SEOUL LIVE</span>
-          <h2 class="crowd-title" id="crowdTitle">Real-time crowd</h2>
-        </div>
-        <button class="crowd-refresh" id="crowdRefresh" onclick="refreshCrowd()" aria-label="Refresh">↻</button>
-      </div>
-      <div id="crowdBody"></div>
-    </section>
-
-    <!-- ── Live Map ── -->
-    <div class="live-map-card" id="miniMapWrap" onclick="toggleMiniMap()">
-      <div class="live-map-placeholder" id="liveMapPlaceholder">
-        <span>🗺️</span><span id="liveMapLabel">Live Map</span>
-      </div>
-      <div class="live-map-inner">
-        <div id="miniMap"></div>
-      </div>
-      <span id="toggleHint" style="display:none"></span>
-    </div>
-
-    <section class="emg-box" aria-label="Emergency contacts">
-      <div class="emg-box-header">🆘 EMERGENCY · 24H</div>
-      <div class="emg-box-grid">
-        <a class="emg-item" href="tel:112">
-          <span class="emg-num">112</span>
-          <span class="emg-label" id="emg-label-police">Police</span>
-          <span class="emg-sub-hidden" id="emg-sub-police"></span>
-        </a>
-        <a class="emg-item" href="tel:119">
-          <span class="emg-num">119</span>
-          <span class="emg-label" id="emg-label-fire">Ambulance</span>
-          <span class="emg-sub-hidden" id="emg-sub-fire"></span>
-        </a>
-        <a class="emg-item" href="tel:1330">
-          <span class="emg-num">1330</span>
-          <span class="emg-label" id="emg-label-tour">Travel</span>
-          <span class="emg-sub-hidden" id="emg-sub-tour"></span>
-        </a>
-      </div>
-    </section>
-
-    <!-- ── How it works (토글) ── -->
-    <div class="tip-wrap" id="tipWrap">
-      <button class="tip-toggle" id="tipToggle" onclick="toggleTip()" aria-expanded="false">
-        <span class="tip-bulb">💡</span>
-        <span class="tip-toggle-text" id="tipToggleText">How it works?</span>
-        <span class="tip-tap">👆 TAP HERE</span>
-      </button>
-      <div class="tip-body" id="tipBody">
-        <p id="tipText">Use GPS to find nearby places, then get Korean local walking or public transit directions in your browser.</p>
+    <div class="map-stage">
+      <div class="map-window"><div id="exploreMap" aria-label="Naver Map"></div></div>
+      <nav class="map-chips" aria-label="Explore nearby places">
+        <button data-category="restaurant" data-icon="food"><span>Food</span></button>
+        <button data-category="cafe" data-icon="cafe"><span>Cafe</span></button>
+        <button data-category="subway" data-icon="transit"><span>Transit</span></button>
+        <button data-category="sights" data-icon="sights"><span>Sights</span></button>
+      </nav>
+      <div id="mapMessage" role="status" hidden></div>
+      <div class="zoom-controls">
+        <button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button>
       </div>
     </div>
-
-    <section class="spots-section" aria-label="Popular tourist spots">
-      <div class="spots-scroll" id="spotsScroll"></div>
-    </section>
-
+    <div class="guide-dock">
+      <section id="walkCard" aria-label="Walking directions" hidden>
+        <div class="walk-heading"><div><small id="walkOrigin"></small><h2 id="walkTitle"></h2></div><button class="icon-button" id="walkClose" type="button">×</button></div>
+        <strong id="walkMetric"></strong><p id="walkInstruction" role="status"></p><p id="walkNext"></p>
+        <p id="walkEntranceNote" hidden></p>
+        <div class="walk-actions"><button id="walkAction" type="button"></button><button id="walkLocate" type="button" hidden></button><button id="walkOptions" type="button"></button></div>
+        <small id="walkCredit"></small>
+      </section>
+      <section id="placeCard" aria-live="polite" hidden>
+        <div class="place-copy"><small id="placeKind"></small><h2 id="placeName"></h2><p id="placeAddress"></p></div>
+        <button id="dismissPlace" class="icon-button" data-icon="close" aria-label="Close"></button>
+        <button id="placeDirections" data-icon="arrow"><span>Directions</span></button>
+      </section>
+      <div id="guideUtilities">
+        <button id="liveShortcut" data-icon="live"><span><small>Seoul Live</small><strong id="liveAreaName">Myeongdong</strong><span id="liveLevel" hidden></span></span></button>
+        <button id="weatherShortcut" data-icon="weather"><span>Weather</span></button>
+        <button id="emergencyShortcut" data-icon="phone"><span>Emergency</span></button>
+      </div>
+    </div>
+  </main>
+  <div id="drawerShade" hidden></div>
+  <aside id="guideDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" hidden>
+    <div class="drawer-head"><h2 id="drawerTitle">Explore Korea</h2><button id="closeDrawer" class="icon-button" data-icon="close" aria-label="Close"></button></div>
+    <div class="drawer-body">
     <div class="section-header">
       <div class="section-bar"></div>
       <span id="sectionTitle">What do you need?</span>
@@ -2462,13 +2426,87 @@
       </div>
     </div>
 
-    <footer class="footer">GPS required · Data via Seoul, Naver &amp; Kakao · Translated by DeepL</footer>
+    <!-- ── Info Card (location + weather) ── -->
+    <div class="location-bar" id="locationBar">
+      <div class="info-row">
+        <div class="info-icon-box"><span>📍</span></div>
+        <div class="info-text">
+          <strong id="locStatus">Use your location</strong>
+          <span id="locDetail" class="info-sub">Shared with map and weather providers for nearby results</span>
+        </div>
+      </div>
+      <div class="info-divider"></div>
+      <div class="info-weather-row" id="weatherBar" onclick="toggleWeatherDetail()" role="button" aria-expanded="false">
+        <span id="weatherText" class="info-weather-text">⏳ Loading weather…</span>
+        <span id="weatherArrow" class="info-tap" aria-hidden="true">Tap for details</span>
+      </div>
+      <div id="weatherDetail" class="weather-detail"></div>
+      <span id="tapHint" style="display:none"></span>
+      <button class="retry-btn" id="retryBtn" onclick="event.stopPropagation();initLocation()" style="display:block">Use my location</button>
+      <p class="location-disclosure" id="locationDisclosure">Location is used to show nearby places, weather and calculate routes.</p>
+    </div>
+
+    <section class="live-spots" aria-label="Popular Seoul live spots">
+      <div class="live-spots-label" id="liveSpotsLabel">📊 POPULAR SEOUL LIVE</div>
+      <div class="live-spots-scroll" id="liveSpotsScroll"></div>
+    </section>
+
+    <section class="crowd-card" id="crowdCard" aria-live="polite">
+      <div class="crowd-head">
+        <div>
+          <span class="crowd-kicker" id="crowdKicker">SEOUL LIVE</span>
+          <h2 class="crowd-title" id="crowdTitle">Real-time crowd</h2>
+        </div>
+        <button class="crowd-refresh" id="crowdRefresh" onclick="refreshCrowd()" aria-label="Refresh">↻</button>
+      </div>
+      <div id="crowdBody"></div>
+    </section>
+
+    <section id="emergencyContacts" class="emg-box" aria-label="Emergency contacts">
+      <div class="emg-box-header">🆘 EMERGENCY · 24H</div>
+      <div class="emg-box-grid">
+        <a class="emg-item" href="tel:112">
+          <span class="emg-num">112</span>
+          <span class="emg-label" id="emg-label-police">Police</span>
+          <span class="emg-sub-hidden" id="emg-sub-police"></span>
+        </a>
+        <a class="emg-item" href="tel:119">
+          <span class="emg-num">119</span>
+          <span class="emg-label" id="emg-label-fire">Ambulance</span>
+          <span class="emg-sub-hidden" id="emg-sub-fire"></span>
+        </a>
+        <a class="emg-item" href="tel:1330">
+          <span class="emg-num">1330</span>
+          <span class="emg-label" id="emg-label-tour">Travel</span>
+          <span class="emg-sub-hidden" id="emg-sub-tour"></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- ── How it works (토글) ── -->
+    <div class="tip-wrap" id="tipWrap">
+      <button class="tip-toggle" id="tipToggle" onclick="toggleTip()" aria-expanded="false">
+        <span class="tip-bulb">💡</span>
+        <span class="tip-toggle-text" id="tipToggleText">How it works?</span>
+        <span class="tip-tap">👆 TAP HERE</span>
+      </button>
+      <div class="tip-body" id="tipBody">
+        <p id="tipText">Use GPS to find nearby places, then get Korean local walking or public transit directions in your browser.</p>
+      </div>
+    </div>
+
+    <section class="spots-section" aria-label="Popular tourist spots">
+      <div class="spots-scroll" id="spotsScroll"></div>
+    </section>
+
+    <footer class="footer">Data via Seoul, Naver &amp; Kakao · Translated by DeepL</footer>
     <div class="contact-section">
       <span class="contact-brand">Operated by SG Next</span>
       <span class="contact-label">Korea local guide service for travelers</span>
       <a class="contact-email" href="mailto:sgnext33@gmail.com">Contact: sgnext33@gmail.com</a>
     </div>
-  </div>
+    </div>
+  </aside>
 
   <!-- ── Results Panel ── -->
   <div class="rp" id="rp" role="dialog" aria-modal="true" aria-label="Search results">
@@ -2567,6 +2605,8 @@
     </div>
   </div>
 
+  <script src="map-home.js"></script>
+  <script src="walking.js"></script>
   <script>
     // ── Config ──────────────────────────────────────────────
     // API 키는 Worker 서버사이드에서 관리됨 (보안)
@@ -2585,61 +2625,8 @@
         kakaoRadiusFallback: 5000,
         label: 'Accommodation', icon: '🏨'
       },
-      restaurant: {
-        query: '맛집',
-        queries: [
-          // 한식 (12)
-          { q: '김밥천국', display: 5 },
-          { q: '비빔밥', display: 5 },
-          { q: '불고기', display: 5 },
-          { q: '김치찌개', display: 5 },
-          { q: '삼겹살', display: 5 },
-          { q: '떡볶이', display: 5 },
-          { q: '국밥', display: 5 },
-          { q: '칼국수', display: 5 },
-          { q: '냉면', display: 5 },
-          { q: '순두부', display: 5 },
-          { q: '삼계탕', display: 5 },
-          { q: '본죽', display: 5 },
-          // 한국식 중식 (7)
-          { q: '짜장면', display: 5 },
-          { q: '짬뽕', display: 5 },
-          { q: '탕수육', display: 5 },
-          { q: '만두', display: 5 },
-          { q: '마라탕', display: 5 },
-          { q: '마파두부', display: 5 },
-          { q: '훠궈', display: 5 },
-          // 일식 (6)
-          { q: '초밥', display: 5 },
-          { q: '라멘', display: 5 },
-          { q: '돈까스', display: 5 },
-          { q: '우동', display: 5 },
-          { q: '이자카야', display: 5 },
-          { q: '규동', display: 5 },
-          // 양식 (5)
-          { q: '피자', display: 5 },
-          { q: '파스타', display: 5 },
-          { q: '햄버거', display: 5 },
-          { q: '스테이크', display: 5 },
-          { q: '브런치', display: 5 },
-        ],
-        label: 'Restaurants', icon: '🍜'
-      },
-      cafe: {
-        query: '카페',
-        queries: [
-          { q: '카페', display: 5 },
-          { q: '스타벅스', display: 5 },
-          { q: '빽다방', display: 5 },
-          { q: '메가커피', display: 5 },
-          { q: '컴포즈커피', display: 5 },
-          { q: '투썸플레이스', display: 5 },
-          { q: '이디야', display: 5 },
-          { q: '베이커리', display: 5 },
-          { q: '디저트카페', display: 5 },
-        ],
-        label: 'Cafe', icon: '☕'
-      },
+      restaurant: { query:'음식점', label:'Restaurants', icon:'🍜', kakaoKeyword:'음식점' },
+      cafe: { query:'카페', label:'Cafe', icon:'☕', kakaoKeyword:'카페' },
       convenience: {
         query: '편의점',
         kakao: true,
@@ -2881,6 +2868,8 @@
     let routeRenderToken = 0;
     let locationUiState = 'idle';
     let lastLocationErrorCode = null;
+    let locationWatchId = null;
+    let locationGeocodeToken = 0;
     let weatherUiState = 'loading';
 
     // ── Language ────────────────────────────────────────────
@@ -2944,17 +2933,11 @@
 
     function setLang(lang) {
       if (!SUPPORTED_LANGS.includes(lang)) lang = 'EN';
+      guideHome.language(lang);
       currentLang = lang;
       document.documentElement.lang = lang === 'EN' ? 'en' : (lang === 'JA' ? 'ja' : 'zh-Hans');
       // i18n 텍스트 교체
       const t = i18n[lang];
-      document.getElementById('headerSubtitle').textContent = t.subtitle;
-      document.getElementById('heroTitle').textContent = t.heroTitle;
-      document.getElementById('heroBody').textContent = t.heroBody;
-      document.getElementById('trustLocal').textContent = t.trustLocal;
-      document.getElementById('trustModes').textContent = t.trustModes;
-      document.getElementById('trustSignup').textContent = t.trustSignup;
-      document.getElementById('liveMapLabel').textContent = t.liveMap;
       document.getElementById('languageCurrent').textContent = LANGUAGE_SHORT[lang];
       document.getElementById('languageToggle').setAttribute('aria-label', t.chooseLanguage);
       document.getElementById('languageMenu').setAttribute('aria-label', t.chooseLanguage);
@@ -2998,7 +2981,7 @@
         updateWeatherDetail();
         // 날씨 바 지역명도 현재 언어로 갱신
         const det = document.getElementById('weatherDetail');
-        const locName = addrCache[lang] || userDistrict || 'My Location';
+        const locName = addrCache[lang] || userDistrict || document.getElementById('weatherDetail').dataset.location || 'My Location';
         document.getElementById('weatherText').textContent =
           `${det.dataset.emoji} ${locName} · ${det.dataset.temp}°C`;
         document.getElementById('weatherArrow').textContent = '▾';
@@ -3031,6 +3014,7 @@
 
     async function retranslate() {
       if (!lastItems.length) return;
+      const token = ++resultsVersion;
       document.getElementById('rpBody').innerHTML = `
     <div class="loading-state">
       <div class="spinner"></div>
@@ -3041,6 +3025,7 @@
         let translated = toTranslate;
         try { translated = await deepLTranslate(toTranslate); }
         catch (e) { console.warn('DeepL failed, showing Korean:', e); }
+        if (token !== resultsVersion) return;
         const results = lastItems.map((it, i) => ({
           ...it,
           nameEn: translated[i * 2] || it.nameKo,
@@ -3183,7 +3168,11 @@
     }
 
     // ── Results Panel ────────────────────────────────────────
+    let resultsVersion = 0;
     function openPanel(cat) {
+      ++resultsVersion;
+      lastItems = [];
+      guideHome.closeDrawer();
       document.getElementById('rpIcon').textContent = cat.icon;
       document.getElementById('rpTitle').textContent = cat.label;
       document.getElementById('rpCount').textContent = '';
@@ -3192,6 +3181,7 @@
     }
 
     function closeResults() {
+      ++resultsVersion;
       document.getElementById('rp').classList.remove('open');
       document.body.classList.remove('rp-open');
     }
@@ -3240,6 +3230,7 @@
     }
 
     function renderResults(items) {
+      guideHome.results(items);
       document.getElementById('rpCount').textContent = `${items.length} found`;
       const t = i18n[currentLang];
       const list = document.createElement('div');
@@ -3282,7 +3273,11 @@
           );
         });
 
-        card.append(top, address, mapButton);
+        const view = document.createElement('button');
+        view.className = 'view-on-map';
+        view.textContent = guideHome.copy().view;
+        view.addEventListener('click', () => guideHome.selectResult(item));
+        card.append(top, address, view, mapButton);
         list.appendChild(card);
       });
 
@@ -3294,6 +3289,7 @@
     let lastMapTrigger = null;
 
     function openMapChooser(nameKo, displayName, mapx, mapy, kakaoId = '') {
+      guideHome.closeDrawer();
       lastMapTrigger = document.activeElement;
       currentMapTarget = {
         nameKo,
@@ -3426,6 +3422,13 @@
     }
 
     async function loadInternalRoute(mode) {
+      if (mode === 'walk' && currentMapTarget) {
+        const target = { ...currentMapTarget };
+        closeMapChooser();
+        closeResults();
+        walkGuide.open(target);
+        return;
+      }
       const t = i18n[currentLang];
       const startLat = Number(userLat);
       const startLng = Number(userLng);
@@ -3710,364 +3713,52 @@
 
     // ── Main Search Flow ─────────────────────────────────────
     async function searchNearby(type) {
-      if (!locationReady || userLat === null) {
-        showToast('⏳ Still getting your location… please wait');
-        return;
-      }
+      const { lat, lng } = guideHome.searchOrigin();
       const cat = CATS[type];
-      openPanel(cat);
+      const title = currentLang === 'EN' ? cat.label :
+        stripHtml(document.getElementById('card-label-' + type).innerHTML.replace(/<br\s*\/?>/gi, ' '));
+      openPanel({ icon: cat.icon, label: title });
+      const token = resultsVersion;
+      const originLabel = locationReady ? guideHome.copy().gps : guideHome.copy().near;
       showLoading();
-
-      const fallbackUrl = `https://m.map.naver.com/search2/search.nhn?query=${encodeURIComponent(cat.query)}&lat=${userLat}&lng=${userLng}&lang=en`;
-
       try {
-        // ── Hospital: 카카오 로컬 API 기반 검색 ──────────────────
-        if (type === 'hospital') {
-          const cats = cat.kakaoCategories;
-          const radius = cat.kakaoRadius;
-
-          // 1. 카테고리별 병렬 검색 (PM9=약국, HP8=병원)
-          const batches = await Promise.all(
-            cats.map(({ code, max }) =>
-              kakaoSearch(code, userLat, userLng, radius, max)
-                .catch(e => { console.warn(`Kakao ${code} failed:`, e); return []; })
-            )
-          );
-
-          // 2. 카테고리별 max 적용 후 병합 → 거리순 정렬
-          let combined = [];
-          cats.forEach(({ max }, i) => {
-            combined.push(...batches[i].slice(0, max));
-          });
-          combined.sort((a, b) => parseInt(a.distance) - parseInt(b.distance));
-          combined = combined.slice(0, 12);
-
-          if (!combined.length) {
-            document.getElementById('rpBody').innerHTML = `
-              <div class="msg-state">
-                <div class="msg-icon">⚕️</div>
-                <h3>No medical facilities within 5km</h3>
-                <p>Try again in a different area.</p>
-              </div>`;
-            return;
-          }
-
-          // 3. 기존 item 포맷으로 변환 (mapx/mapy = 1e7 배율)
-          const items = combined.map(doc => ({
-            nameKo: doc.place_name,
-            addrKo: doc.road_address_name || doc.address_name || '',
-            mapx: Math.round(parseFloat(doc.x) * 1e7),
-            mapy: Math.round(parseFloat(doc.y) * 1e7),
-            kakaoId: doc.id,
-            dist: parseInt(doc.distance) || 0,
-          }));
-          lastItems = items;
-
-          // 4. DeepL 번역 (이름 + 주소)
-          const toTranslate = items.flatMap(it => [it.nameKo, it.addrKo]);
-          let translated = toTranslate;
-          try { translated = await deepLTranslate(toTranslate); }
-          catch (e) { console.warn('DeepL failed, showing Korean:', e); }
-
-          const results = items.map((it, i) => ({
-            ...it,
-            nameEn: translated[i * 2] || it.nameKo,
-            addrEn: translated[i * 2 + 1] || it.addrKo,
-          }));
-
-          renderResults(results);
-          return;
-        }
-
-        // ── Convenience: 카카오 로컬 API + 자동 반경 확대 ────────
-        if (type === 'convenience') {
-          const { code, max } = cat.kakaoCategories[0];
-
-          // 1차: 2km (도시 도보권)
-          let docs = await kakaoSearch(code, userLat, userLng, cat.kakaoRadiusPrimary, max);
-
-          // 2차: 5km (결과 없으면 확대)
-          if (!docs.length) {
-            console.log('Convenience: 2km empty, expanding to 5km');
-            docs = await kakaoSearch(code, userLat, userLng, cat.kakaoRadiusFallback, max);
-          }
-
-          if (!docs.length) {
-            document.getElementById('rpBody').innerHTML = `
-              <div class="msg-state">
-                <div class="msg-icon">🏪</div>
-                <h3>No convenience stores within 5km</h3>
-                <p>Try again in a different area.</p>
-              </div>`;
-            return;
-          }
-
-          docs = docs.slice(0, 12);
-
-          const items = docs.map(doc => ({
-            nameKo: doc.place_name,
-            addrKo: doc.road_address_name || doc.address_name || '',
-            mapx: Math.round(parseFloat(doc.x) * 1e7),
-            mapy: Math.round(parseFloat(doc.y) * 1e7),
-            kakaoId: doc.id,
-            dist: parseInt(doc.distance) || 0,
-          }));
-          lastItems = items;
-
-          const toTranslate = items.flatMap(it => [it.nameKo, it.addrKo]);
-          let translated = toTranslate;
-          try { translated = await deepLTranslate(toTranslate); }
-          catch (e) { console.warn('DeepL failed, showing Korean:', e); }
-
-          const results = items.map((it, i) => ({
-            ...it,
-            nameEn: translated[i * 2] || it.nameKo,
-            addrEn: translated[i * 2 + 1] || it.addrKo,
-          }));
-
-          renderResults(results);
-          return;
-        }
-
-        // ── Exchange: 카카오 키워드 검색 + 자동 반경 확대 ────────
-        if (type === 'exchange') {
-          // 1차: 2km (관광지 도보권)
-          let docs = await kakaoKeywordSearch(cat.kakaoKeyword, userLat, userLng, cat.kakaoRadiusPrimary);
-
-          // 2차: 5km (결과 없으면 확대)
-          if (!docs.length) {
-            console.log('Exchange: 2km empty, expanding to 5km');
-            docs = await kakaoKeywordSearch(cat.kakaoKeyword, userLat, userLng, cat.kakaoRadiusFallback);
-          }
-
-          if (!docs.length) {
-            document.getElementById('rpBody').innerHTML = `
-              <div class="msg-state">
-                <div class="msg-icon">💱</div>
-                <h3>No currency exchange within 5km</h3>
-                <p>Try again in a different area.</p>
-              </div>`;
-            return;
-          }
-
-          docs = docs.slice(0, 12);
-
-          const items = docs.map(doc => ({
-            nameKo: doc.place_name,
-            addrKo: doc.road_address_name || doc.address_name || '',
-            mapx: Math.round(parseFloat(doc.x) * 1e7),
-            mapy: Math.round(parseFloat(doc.y) * 1e7),
-            kakaoId: doc.id,
-            dist: parseInt(doc.distance) || 0,
-          }));
-          lastItems = items;
-
-          const toTranslate = items.flatMap(it => [it.nameKo, it.addrKo]);
-          let translated = toTranslate;
-          try { translated = await deepLTranslate(toTranslate); }
-          catch (e) { console.warn('DeepL failed, showing Korean:', e); }
-
-          const results = items.map((it, i) => ({
-            ...it,
-            nameEn: translated[i * 2] || it.nameKo,
-            addrEn: translated[i * 2 + 1] || it.addrKo,
-          }));
-
-          renderResults(results);
-          return;
-        }
-
-        // ── Accommodation: 카카오 AD5 + 자동 반경 확대 ─────────
-        if (type === 'accommodation') {
-          const { code, max } = cat.kakaoCategories[0];
-
-          // 1차: 2km (도시 도보권)
-          let docs = await kakaoSearch(code, userLat, userLng, cat.kakaoRadiusPrimary, max);
-
-          // 2차: 5km (결과 없으면 확대)
-          if (!docs.length) {
-            console.log('Accommodation: 2km empty, expanding to 5km');
-            docs = await kakaoSearch(code, userLat, userLng, cat.kakaoRadiusFallback, max);
-          }
-
-          if (!docs.length) {
-            document.getElementById('rpBody').innerHTML = `
-              <div class="msg-state">
-                <div class="msg-icon">🏨</div>
-                <h3>No accommodation within 5km</h3>
-                <p>Try again in a different area.</p>
-              </div>`;
-            return;
-          }
-
-          docs = docs.slice(0, 12);
-
-          const items = docs.map(doc => ({
-            nameKo: doc.place_name,
-            addrKo: doc.road_address_name || doc.address_name || '',
-            mapx: Math.round(parseFloat(doc.x) * 1e7),
-            mapy: Math.round(parseFloat(doc.y) * 1e7),
-            kakaoId: doc.id,
-            dist: parseInt(doc.distance) || 0,
-          }));
-          lastItems = items;
-
-          const toTranslate = items.flatMap(it => [it.nameKo, it.addrKo]);
-          let translated = toTranslate;
-          try { translated = await deepLTranslate(toTranslate); }
-          catch (e) { console.warn('DeepL failed, showing Korean:', e); }
-
-          const results = items.map((it, i) => ({
-            ...it,
-            nameEn: translated[i * 2] || it.nameKo,
-            addrEn: translated[i * 2 + 1] || it.addrKo,
-          }));
-
-          renderResults(results);
-          return;
-        }
-
-        // ── Bus: 서울시 공공데이터 기반 검색 ──────────────────────
-        if (type === 'bus') {
-          const stops = await loadBusStops();
-          const BUS_RADIUS = 1000; // 1km
-
-          const items = stops.map(s => {
-            const dist = haversine(parseFloat(userLat), parseFloat(userLng), s.lat, s.lng);
-            return {
-              nameKo: s.n, stopNo: s.no, addrKo: `정류소 ${s.no}`,
-              mapx: Math.round(s.lng * 1e7), mapy: Math.round(s.lat * 1e7), dist
-            };
-          }).filter(s => s.dist <= BUS_RADIUS)
-            .sort((a, b) => a.dist - b.dist)
-            .slice(0, 8);
-
-          if (!items.length) {
-            document.getElementById('rpBody').innerHTML = `
-              <div class="msg-state">
-                <div class="msg-icon">🚌</div>
-                <h3>No bus stops within 1km</h3>
-                <p>Try again in a different area or move closer to a main road.</p>
-              </div>`;
-            return;
-          }
-          lastItems = items;
-
-          // 이름만 번역, 주소(정류소 번호+거리)는 영문 직접 구성
-          const toTranslate = items.map(it => it.nameKo);
-          let translated = toTranslate;
-          try { translated = await deepLTranslate(toTranslate); }
-          catch (e) { console.warn('DeepL failed:', e); }
-
-          const results = items.map((it, i) => ({
-            ...it,
-            nameEn: translated[i] || it.nameKo,
-            addrEn: `Stop No. ${it.stopNo} • ${fmtDist(it.dist)}`,
-          }));
-          renderResults(results);
-          return;
-        }
-
-        // ── Subway: 서울시 공공데이터 기반 검색 ─────────────────────
-        if (type === 'subway') {
-          const stations = await loadSubwayStations();
-          const SUBWAY_RADIUS = 5000; // 5km
-
-          const items = stations.map(s => {
-            const dist = haversine(parseFloat(userLat), parseFloat(userLng), s.lat, s.lng);
-            return {
-              nameKo: s.n + '역', addrKo: s.line,
-              mapx: Math.round(s.lng * 1e7), mapy: Math.round(s.lat * 1e7), dist,
-              lineEn: lineNameEn(s.line)
-            };
-          }).filter(s => s.dist <= SUBWAY_RADIUS)
-            .sort((a, b) => a.dist - b.dist)
-            .slice(0, 12);
-
-          if (!items.length) {
-            document.getElementById('rpBody').innerHTML = `
-              <div class="msg-state">
-                <div class="msg-icon">🚇</div>
-                <h3>No subway stations within 5km</h3>
-                <p>Try again in a different area.</p>
-              </div>`;
-            return;
-          }
-          lastItems = items;
-
-          // 역이름만 번역, 호선+거리는 영문 직접 구성
-          const toTranslate = items.map(it => it.nameKo);
-          let translated = toTranslate;
-          try { translated = await deepLTranslate(toTranslate); }
-          catch (e) { console.warn('DeepL failed:', e); }
-
-          const results = items.map((it, i) => ({
-            ...it,
-            nameEn: translated[i] || it.nameKo,
-            addrEn: `${it.lineEn} • ${fmtDist(it.dist)}`,
-          }));
-          renderResults(results);
-          return;
-        }
-
-        // 0. Reverse Geocoding → 구(區) 이름 획득 (실패 시 빈 문자열로 폴백)
-        let district = '';
-        try { district = await reverseGeocode(userLat, userLng); }
-        catch (e) { /* silent fallback to global search */ }
-        const prefix = district ? district + ' ' : '';
-
-        // 1. Naver search — 다중 쿼리(queries 배열) 또는 단일 쿼리 분기
-        let raw;
-        if (cat.queries) {
-          // ── 다중 쿼리: Promise.all 병렬 호출 ──────────────────
-          const results = await Promise.all(
-            cat.queries.map(({ q, display }) =>
-              naverSearch(prefix + q, display).catch(() => [])
-            )
-          );
-          // 중복 제거: 장소명+주소 조합 기준
-          const seen = new Set();
-          raw = results.flat().filter(it => {
-            const key = stripHtml(it.title) + '|' + (it.roadAddress || it.address || '');
-            if (seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          });
+        let items;
+        if (type === 'bus' || type === 'subway') {
+          const bus = type === 'bus';
+          const stops = bus ? await loadBusStops() : await loadSubwayStations();
+          items = stops.map(stop => ({
+            nameKo: bus ? stop.n : stop.n + '역',
+            addrKo: bus ? '정류소 ' + stop.no : stop.line,
+            addrEn: bus ? 'Stop No. ' + stop.no : lineNameEn(stop.line),
+            mapx: Math.round(stop.lng * 1e7), mapy: Math.round(stop.lat * 1e7),
+            dist: haversine(lat, lng, stop.lat, stop.lng), icon: 'transit'
+          })).filter(it => it.dist <= (bus ? 1000 : 5000)).sort((a,b) => a.dist-b.dist).slice(0,bus ? 8 : 12);
         } else {
-          // ── 단일 쿼리: 기존 방식 유지 ─────────────────────────
-          const searchQuery = prefix + cat.query;
-          raw = await naverSearch(searchQuery);
+          const fetchPlaces = async radius => {
+            if (cat.kakaoKeyword) return kakaoKeywordSearch(cat.kakaoKeyword, lat, lng, radius);
+            const batches = await Promise.all(cat.kakaoCategories.map(async ({code,max}) =>
+              (await kakaoSearch(code,lat,lng,radius,max)).slice(0,max)));
+            return batches.flat().sort((a,b) => Number(a.distance)-Number(b.distance));
+          };
+          let docs = await fetchPlaces(cat.kakaoRadius || cat.kakaoRadiusPrimary || 2000);
+          if (!docs.length && !cat.kakaoRadius && token === resultsVersion) docs = await fetchPlaces(5000);
+          items = docs.slice(0,12).map(d => ({
+            nameKo:d.place_name, addrKo:d.road_address_name || d.address_name || '',
+            mapx:Math.round(Number(d.x)*1e7), mapy:Math.round(Number(d.y)*1e7),
+            dist:Number(d.distance), kakaoId:d.id, icon:type === 'restaurant' ? 'food' : type === 'cafe' ? 'cafe' : 'locate'
+          }));
         }
-        if (!raw.length) { showEmpty(); return; }
-
-        // 2. Distance & sort
-        const items = raw.map(it => ({
-          nameKo: stripHtml(it.title),
-          addrKo: it.roadAddress || it.address || '',
-          mapx: parseInt(it.mapx) || 0,
-          mapy: parseInt(it.mapy) || 0,
-          dist: haversine(parseFloat(userLat), parseFloat(userLng),
-            (parseInt(it.mapy) || 0) / 1e7, (parseInt(it.mapx) || 0) / 1e7)
-        })).sort((a, b) => a.dist - b.dist).slice(0, 12);
-        lastItems = items;   // 재번역용 원본 보관
-
-        // 3. Batch translate (names + addresses)
-        const toTranslate = items.flatMap(it => [it.nameKo, it.addrKo]);
-        let translated = toTranslate; // fallback: show Korean
-        try { translated = await deepLTranslate(toTranslate); }
-        catch (e) { console.warn('DeepL failed, showing Korean:', e); }
-
-        // 4. Merge translations
-        const results = items.map((it, i) => ({
-          ...it,
-          nameEn: translated[i * 2] || it.nameKo,
-          addrEn: translated[i * 2 + 1] || it.addrKo,
-        }));
-
-        renderResults(results);
-      } catch (e) {
-        console.error(e);
-        showError(e.message || 'API error. Please try again.', fallbackUrl);
+        if (token !== resultsVersion) return;
+        if (!items.length) { showEmpty(); return; }
+        lastItems = items;
+        const texts = items.flatMap(it => [it.nameKo,it.addrKo]);
+        let translated = [];
+        try { translated = await deepLTranslate(texts); } catch (error) { console.warn('Translation unavailable',error); }
+        if (token !== resultsVersion) return;
+        renderResults(items.map((item,i) => ({...item,nameEn:translated[i*2] || item.nameKo,addrEn:item.addrEn || translated[i*2+1] || item.addrKo})));
+        document.getElementById('rpCount').textContent = originLabel + ' · ' + items.length;
+      } catch (error) {
+        if (token === resultsVersion) showError(error.message, spotNaverUrl(cat.query));
       }
     }
 
@@ -4093,10 +3784,7 @@
       const spot = SPOTS[index];
       if (!spot) return;
       loadCrowd(spot.areaCode);
-      if (naverMapInstance) {
-        naverMapInstance.setCenter(new naver.maps.LatLng(spot.lat, spot.lng));
-        naverMapInstance.setZoom(15);
-      }
+      guideHome.center(spot.lat, spot.lng);
     }
 
     function getRequestedArea() {
@@ -4114,6 +3802,10 @@
     async function loadCrowd(areaCode) {
       if (!areaCode) return;
       currentLiveArea = areaCode;
+      lastCrowdData = null;
+      const liveIndex = SPOTS.findIndex(spot => spot.areaCode === areaCode);
+      document.getElementById('liveAreaName').textContent = i18n[currentLang].spots[liveIndex] || areaCode;
+      document.getElementById('liveLevel').hidden = true;
       renderLiveSpots();
       const card = document.getElementById('crowdCard');
       const body = document.getElementById('crowdBody');
@@ -4127,13 +3819,15 @@
         const res = await fetch(`${WORKER_BASE}/api/seoul-population?area=${encodeURIComponent(areaCode)}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (currentLiveArea !== areaCode) return;
         lastCrowdData = data;
         renderCrowd(data);
       } catch (error) {
+        if (currentLiveArea !== areaCode) return;
         console.error('Seoul crowd data failed:', error);
         body.innerHTML = `<p class="crowd-error">${lt.unavailable}</p>`;
       } finally {
-        card.classList.remove('loading');
+        if (currentLiveArea === areaCode) card.classList.remove('loading');
       }
     }
 
@@ -4169,8 +3863,12 @@
       const status = congestionView(data.congestion);
       const spot = SPOTS.find(item => item.areaCode === data.areaCode);
       const localizedName = spot ? i18n[currentLang].spots[SPOTS.indexOf(spot)] : data.areaName;
+      document.getElementById('liveAreaName').textContent = localizedName || data.areaName;
       document.getElementById('crowdKicker').textContent = lt.kicker;
       document.getElementById('crowdTitle').textContent = localizedName || data.areaName;
+      const liveLevel = document.getElementById('liveLevel');
+      liveLevel.textContent = status.label;
+      liveLevel.hidden = false;
       const min = Number(data.minPopulation).toLocaleString();
       const max = Number(data.maxPopulation).toLocaleString();
       const body = document.getElementById('crowdBody');
@@ -4266,9 +3964,11 @@
       const cat = { label: i18n[currentLang].spots[index], icon: spot.emoji };
       openPanel(cat);
       showLoading();
-
+      const token = resultsVersion;
+      const origin = guideHome.searchOrigin();
       try {
         const raw = await naverSearch(spot.fixedQuery, 1);
+        if (token !== resultsVersion) return;
         if (!raw.length) { showEmpty(); return; }
 
         const it = raw[0];
@@ -4277,8 +3977,8 @@
           addrKo: it.roadAddress || it.address || '',
           mapx: parseInt(it.mapx) || 0,
           mapy: parseInt(it.mapy) || 0,
-          dist: userLat ? haversine(parseFloat(userLat), parseFloat(userLng),
-            (parseInt(it.mapy) || 0) / 1e7, (parseInt(it.mapx) || 0) / 1e7) : 0,
+          dist: haversine(origin.lat, origin.lng,
+            (parseInt(it.mapy) || 0) / 1e7, (parseInt(it.mapx) || 0) / 1e7),
         };
         lastItems = [item];
 
@@ -4293,8 +3993,9 @@
           addrEn: translated[1] || item.addrKo,
         };
 
-        renderResults([result]);
+        if (token === resultsVersion) renderResults([result]);
       } catch (e) {
+        if (token !== resultsVersion) return;
         console.error(e);
         showError(e.message || 'API error. Please try again.');
       }
@@ -4323,7 +4024,9 @@
       document.getElementById('tipToggle').setAttribute('aria-expanded', tipOpen);
     }
 
+    let weatherRequest = 0;
     async function fetchWeather(lat, lng, district) {
+      const request = ++weatherRequest;
       const locName = district || 'My Location';
       try {
         const res = await fetch(
@@ -4333,6 +4036,7 @@
           `&daily=sunrise,sunset&timezone=Asia%2FSeoul`
         );
         const d = await res.json();
+        if (request !== weatherRequest) return;
         const temp = Math.round(d.current.temperature_2m);
         const feelsLike = Math.round(d.current.apparent_temperature);
         const humidity = d.current.relative_humidity_2m;
@@ -4344,7 +4048,9 @@
         document.getElementById('weatherText').textContent = `${emoji} ${locName} · ${temp}°C`;
         document.getElementById('weatherArrow').textContent = '▾';
         const det = document.getElementById('weatherDetail');
+        det.dataset.location = locName;
         det.dataset.temp = temp;
+        guideHome.weather(temp, emoji);
         det.dataset.emoji = emoji;
         det.dataset.feelsLike = feelsLike;
         det.dataset.humidity = humidity;
@@ -4353,6 +4059,8 @@
         det.dataset.sunset = sunset;
         updateWeatherDetail();
       } catch (e) {
+        if (request !== weatherRequest) return;
+        guideHome.weather(null);
         weatherUiState = 'error';
         document.getElementById('weatherText').textContent = i18n[currentLang].weatherUnavailable;
         document.getElementById('weatherArrow').textContent = '';
@@ -4393,75 +4101,24 @@
       if (gb) gb.textContent = msg;
     }
 
-    // ── Starfield Canvas (배터리 최적화) ──────────────────────
-    function initStarfield() {
-      const canvas = document.getElementById('starfield');
-      const ctx = canvas.getContext('2d');
-
-      function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
-      resize();
-      window.addEventListener('resize', resize);
-
-      const stars = Array.from({ length: 60 }, () => ({
-        x: Math.random(), y: Math.random(),
-        r: Math.random() * 1.2 + .3,
-        alpha: Math.random(),
-        speed: Math.random() * .008 + .003
-      }));
-
-      let rafId = null;
-      let animRunning = false;
-
-      function frame() {
-        if (!animRunning) return;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        stars.forEach(s => {
-          s.alpha += s.speed;
-          if (s.alpha > 1 || s.alpha < 0) s.speed *= -1;
-          ctx.beginPath();
-          ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(200,210,255,${s.alpha.toFixed(2)})`;
-          ctx.fill();
-        });
-        rafId = requestAnimationFrame(frame);
-      }
-
-      function startAnim() {
-        if (animRunning) return;
-        animRunning = true;
-        rafId = requestAnimationFrame(frame);
-      }
-
-      function stopAnim() {
-        animRunning = false;
-        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      }
-
-      // ① 백그라운드 전환 시 자동 정지/재개
-      document.addEventListener('visibilitychange', () => {
-        document.hidden ? stopAnim() : startAnim();
-      });
-
-      // ② 30초 후 자동 정지 (배터리 절약)
-      setTimeout(stopAnim, 30000);
-
-      startAnim();
-    }
-
     // ── Location ─────────────────────────────────────────────
 
     function setBar(state, strong, detail) {
       const bar = document.getElementById('locationBar');
       bar.className = 'location-bar ' + state;
+      document.getElementById('locate').setAttribute('aria-busy', String(state === 'loading'));
       document.getElementById('locStatus').textContent = strong;
       document.getElementById('locDetail').textContent = detail;
       document.getElementById('retryBtn').style.display = (state === 'idle' || state === 'error') ? 'flex' : 'none';
-      document.getElementById('toggleHint').style.display = state === 'success' ? 'inline' : 'none';
       document.getElementById('tapHint').style.display = state === 'success' ? 'block' : 'none';
     }
 
-    function initLocation() {
+    function initLocation(lowAccuracy = false) {
       if (locationUiState === 'loading') return;
+      if (locationWatchId !== null) {
+        navigator.geolocation.clearWatch(locationWatchId);
+        locationWatchId = null;
+      }
       locationUiState = 'loading';
       lastLocationErrorCode = null;
       syncLocationCopy();
@@ -4471,39 +4128,53 @@
         syncLocationCopy();
         return;
       }
-      navigator.geolocation.getCurrentPosition(
+      locationWatchId = navigator.geolocation.watchPosition(
         pos => {
-          userLat = pos.coords.latitude.toFixed(4);
-          userLng = pos.coords.longitude.toFixed(4);
+          const firstFix = !locationReady;
+          const previousLat = userLat;
+          const previousLng = userLng;
+          userLat = pos.coords.latitude;
+          userLng = pos.coords.longitude;
           locationReady = true;
           locationUiState = 'success';
+          if (!firstFix && previousLat !== null && haversine(previousLat, previousLng, userLat, userLng) < 100) return;
+          guideHome.position(userLat, userLng, firstFix);
+          const geocodeToken = ++locationGeocodeToken;
+          const geocodeLang = currentLang;
+          Object.keys(addrCache).forEach(lang => delete addrCache[lang]);
           if (!getRequestedArea() && !currentLiveArea) {
             const nearest = nearestSupportedSpot(userLat, userLng);
             if (nearest && nearest.dist <= 15) loadCrowd(nearest.areaCode);
           }
           setBar('success', i18n[currentLang].locationFound, i18n[currentLang].locationFoundDetail);
-          showToast(i18n[currentLang].locationReadyToast);
-          // Auto-open Live Map after location is ready
-          setTimeout(() => { if (!miniMapOpen) toggleMiniMap(); }, 500);
-          reverseGeocodeLocalized(userLat, userLng, currentLang)
+          if (firstFix) showToast(i18n[currentLang].locationReadyToast);
+          reverseGeocodeLocalized(userLat, userLng, geocodeLang)
             .then(addr => {
+              if (geocodeToken !== locationGeocodeToken) return;
               userDistrict = addr;
-              addrCache[currentLang] = addr;
-              setBar('success', '📍 ' + addr, '');
+              addrCache[geocodeLang] = addr;
+              if (currentLang === geocodeLang) setBar('success', '📍 ' + addr, '');
               fetchWeather(userLat, userLng, userDistrict);
             })
             .catch(() => {
-              setBar('success', i18n[currentLang].locationFound, '');
+              if (geocodeToken !== locationGeocodeToken) return;
+              if (currentLang === geocodeLang) setBar('success', i18n[currentLang].locationFound, '');
               fetchWeather(userLat, userLng, '');
             });
         },
         err => {
+          if (locationReady && err.code !== 1) return;
+          if (!locationReady && err.code === 3 && !lowAccuracy) {
+            locationUiState = 'idle';
+            initLocation(true);
+            return;
+          }
           locationReady = false;
           locationUiState = 'error';
           lastLocationErrorCode = err.code;
           syncLocationCopy();
         },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+        { enableHighAccuracy: !lowAccuracy, timeout: 20000, maximumAge: 0 }
       );
     }
 
@@ -4524,41 +4195,6 @@
       t.textContent = msg; t.classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
-    }
-
-    // ── Mini Map ─────────────────────────────────────────────
-    let miniMapOpen = false, naverMapInstance = null;
-
-    function toggleMiniMap() {
-      if (!locationReady || userLat === null) return;
-      const wrap = document.getElementById('miniMapWrap');
-      const hint = document.getElementById('toggleHint');
-      if (miniMapOpen) {
-        wrap.classList.remove('open');
-        hint.classList.remove('rotated');
-        miniMapOpen = false;
-      } else {
-        if (!naverMapInstance) {
-          const center = new naver.maps.LatLng(parseFloat(userLat), parseFloat(userLng));
-          naverMapInstance = new naver.maps.Map('miniMap', {
-            center: center, zoom: 16,
-            mapTypeControl: false, zoomControl: false,
-            scaleControl: false, logoControl: false, mapDataControl: false
-          });
-          new naver.maps.Marker({
-            position: center,
-            map: naverMapInstance,
-            icon: {
-              content: '<div style="font-size:2rem;line-height:1;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))">🧍</div>',
-              anchor: new naver.maps.Point(16, 32)
-            }
-          });
-        }
-        wrap.classList.add('open');
-        hint.classList.add('rotated');
-        miniMapOpen = true;
-        setTimeout(() => naver.maps.Event.trigger(naverMapInstance, 'resize'), 450);
-      }
     }
 
     // ── Keyboard ─────────────────────────────────────────────
@@ -4583,9 +4219,11 @@
     // ── Init ─────────────────────────────────────────────────
     setGreeting();
     setLang(getPreferredLanguage());
-    initStarfield();
+    guideHome.start();
     const requestedArea = getRequestedArea();
-    if (requestedArea) loadCrowd(requestedArea);
+    if (requestedArea) guideHome.openDrawer("liveSpotsScroll");
+    loadCrowd(requestedArea || SPOTS[0].areaCode);
+    fetchWeather(SPOTS[0].lat, SPOTS[0].lng, 'Myeongdong');
     initPreviouslyGrantedLocation();
   </script>
 </body>

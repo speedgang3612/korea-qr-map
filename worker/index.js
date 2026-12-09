@@ -291,7 +291,7 @@ async function handleKakaoRoute(url, env, origin) {
 
   const normalized = mode === 'traffic'
     ? normalizeTransitRoute(data)
-    : normalizeWalkingRoute(data);
+    : normalizeWalkingRoute(data, url.searchParams.get('geometry') === '1');
   if (!normalized) {
     return jsonResponse({ status: 'NO_RESULTS', error: 'No route found' }, 404, origin);
   }
@@ -303,10 +303,24 @@ function isKoreanCoordinate(x, y) {
   return x >= 124 && x <= 132 && y >= 32 && y <= 39.5;
 }
 
-function normalizeWalkingRoute(data) {
+function normalizeWalkingRoute(data, includeGeometry) {
   const route = data.route;
   if (!route?.properties || !Array.isArray(route.legs)) return null;
   const allSteps = route.legs.flatMap(leg => Array.isArray(leg?.steps) ? leg.steps : []);
+  // Never advertise a partial walking route as navigable.
+  const limit = includeGeometry ? 600 : MAX_ROUTE_STEPS;
+  let pointsLeft = 50000;
+  const steps = allSteps.slice(0, limit).map(step => {
+    const normalized = normalizeRouteStep(step);
+    if (!includeGeometry) return normalized;
+    const points = step?.path?.points;
+    if (Array.isArray(points) && points.length <= pointsLeft &&
+        points.every(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]) && isKoreanCoordinate(p[0], p[1]))) {
+      normalized.points = points.map(([x,y]) => [x,y]);
+      pointsLeft -= points.length;
+    }
+    return normalized;
+  });
   return {
     summary: {
       distance: safeNumber(route.properties.totalDistance),
@@ -315,8 +329,8 @@ function normalizeWalkingRoute(data) {
       fare: 0,
       routeType: 'WALK',
     },
-    steps: allSteps.slice(0, MAX_ROUTE_STEPS).map(step => normalizeRouteStep(step)),
-    truncated: allSteps.length > MAX_ROUTE_STEPS,
+    steps,
+    truncated: allSteps.length > limit,
     fallbackUrl: safeUrl(route.properties.landingUrl),
   };
 }

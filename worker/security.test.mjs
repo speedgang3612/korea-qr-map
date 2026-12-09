@@ -68,7 +68,7 @@ async function call(path, init = {}, env = baseEnv) {
             x: 126.98,
             y: 37.56,
           },
-          path: { points: [[126.98, 37.56]] },
+          path: { points: [[126.98, 37.56], [126.981, 37.5602]] },
         }],
       }],
     },
@@ -86,6 +86,13 @@ async function call(path, init = {}, env = baseEnv) {
     assert.equal(data.summary.distance, 820);
     assert.equal(data.steps[0].guidance, '명동역 방향으로 직진');
     assert.equal('path' in data.steps[0], false);
+    assert.equal('points' in data.steps[0], false);
+    const geometry = await call(
+      '/api/kakao-route?mode=walk&geometry=1&start_x=126.978&start_y=37.5665&end_x=126.9863&end_y=37.561',
+      {}, { ...baseEnv, KAKAO_REST_KEY: 'test-key' },
+    );
+    assert.equal(geometry.headers.get('Cache-Control'), 'no-store');
+    assert.deepEqual((await geometry.json()).steps[0].points, [[126.98,37.56],[126.981,37.5602]]);
   } finally {
     globalThis.fetch = originalFetch;
   }
