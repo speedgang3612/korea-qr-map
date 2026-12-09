@@ -32,6 +32,20 @@ const guideHome = (() => {
   let places = landmarks;
   const copy = () => words[lang];
   const point = item => new naver.maps.LatLng(item.mapy / 1e7, item.mapx / 1e7);
+  let pinLabel;
+  function showPinLabel(name, lng, lat, routeEnd = false) {
+    pinLabel?.setMap(null);
+    pinLabel = null;
+    if (!map || lang !== 'ZH-HANT' || !name) return;
+    const label = document.createElement('span');
+    label.className = 'map-pin-name';
+    label.lang = 'zh-Hant';
+    label.textContent = name;
+    pinLabel = new naver.maps.Marker({
+      map, position:new naver.maps.LatLng(lat,lng), zIndex:215, clickable:false,
+      icon:{content:label.outerHTML, anchor:new naver.maps.Point(-18,routeEnd ? 12 : 35)}
+    });
+  }
   function center(lat,lng) { if (map) map.setCenter(new naver.maps.LatLng(lat,lng)); }
   function searchOrigin() {
     if (locationReady) return {lat:userLat,lng:userLng};
@@ -100,12 +114,14 @@ const guideHome = (() => {
   function dismiss() {
     walkGuide.close(false);
     selected = null;
+    showPinLabel();
     el('placeCard').hidden = true;
     el('guideUtilities').hidden = false;
   }
   function showCard(item) {
     walkGuide.close(false);
     selected = item;
+    showPinLabel(item.hantName,item.mapx/1e7,item.mapy/1e7);
     el('placeKind').textContent = item.icon === 'sights' ? copy().sights : item.icon === 'transit' ? copy().chips[2] : copy().place;
     el('placeName').textContent = item.nameEn || item.nameKo;
     el('placeAddress').textContent = [item.nameKo !== item.nameEn && item.nameEn ? item.nameKo : '', item.addrEn || item.addrKo].filter(Boolean).join(' · ');
@@ -154,7 +170,11 @@ const guideHome = (() => {
       });
       tileTimer = setTimeout(() => { el('mapMessage').textContent = copy().unavailable; el('mapMessage').hidden = false; },20000);
       draw();
-      if (locationReady) position(userLat,userLng,true);
+      if (locationReady) position(userLat,userLng,!selected);
+      if (selected) {
+        center(selected.mapy/1e7,selected.mapx/1e7);
+        showPinLabel(selected.hantName,selected.mapx/1e7,selected.mapy/1e7);
+      }
     } catch { failed(); }
   }
   function showMatches(items,icon,title) {
@@ -185,7 +205,7 @@ const guideHome = (() => {
     el('dismissPlace').onclick = dismiss;
     el('placeDirections').onclick = () => {
       if (selected) walkGuide.open({nameKo:selected.nameKo,displayName:selected.nameEn || selected.nameKo,
-        lat:selected.mapy/1e7,lng:selected.mapx/1e7,kakaoId:selected.kakaoId});
+        lat:selected.mapy/1e7,lng:selected.mapx/1e7,kakaoId:selected.kakaoId,hantName:selected.hantName});
     };
     document.querySelectorAll('[data-category]').forEach(button => button.onclick = () => {
       const type = button.dataset.category;
@@ -221,7 +241,7 @@ const guideHome = (() => {
     dismiss();
     draw();
   }
-  return {start,language,copy,weather,openDrawer,closeDrawer,searchOrigin,position,center,selectResult,results,
+  return {start,language,copy,weather,openDrawer,closeDrawer,searchOrigin,position,center,selectResult,results,showPinLabel,
     walkingMap:() => mapFailed ? null : map,
     restoreCard:() => selected ? showCard(selected) : dismiss()};
 })();

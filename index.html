@@ -3364,12 +3364,13 @@
     let currentMapTarget = null;
     let lastMapTrigger = null;
 
-    function openMapChooser(nameKo, displayName, mapx, mapy, kakaoId = '') {
+    function openMapChooser(nameKo, displayName, mapx, mapy, kakaoId = '', hantName = '') {
       guideHome.closeDrawer();
       lastMapTrigger = document.activeElement;
       currentMapTarget = {
         nameKo,
         displayName: displayName || nameKo,
+        hantName,
         lat: Number(mapy) / 1e7,
         lng: Number(mapx) / 1e7,
         kakaoId: String(kakaoId || ''),
@@ -3891,7 +3892,7 @@
             button.append(name, distance);
             button.onclick = () => {
               guideHome.closeDrawer();
-              guideHome.selectResult({icon:'sights', nameKo:labels[i], nameEn:name, addrKo:place.road_address_name || place.address_name,
+              guideHome.selectResult({icon:'sights', nameKo:labels[i], nameEn:name, hantName:currentLang === 'ZH-HANT' ? name : '', addrKo:place.road_address_name || place.address_name,
                 mapx:Math.round(Number(place.x)*1e7), mapy:Math.round(Number(place.y)*1e7), kakaoId:place.id});
             };
             return button;
@@ -3938,7 +3939,14 @@
       const spot = SPOTS[index];
       if (!spot) return;
       loadCrowd(spot.areaCode);
-      guideHome.center(spot.lat, spot.lng);
+      if (currentLang === 'ZH-HANT') {
+        const name = i18n[currentLang].spots[index];
+        guideHome.closeDrawer();
+        guideHome.selectResult({icon:'sights', nameKo:spot.searchKo, nameEn:name, hantName:name,
+          mapx:Math.round(spot.lng * 1e7), mapy:Math.round(spot.lat * 1e7)});
+      } else {
+        guideHome.center(spot.lat, spot.lng);
+      }
     }
 
     function getRequestedArea() {
@@ -4071,7 +4079,7 @@
         lastCrowdData.areaName,
         localizedName,
         Math.round(spot.lng * 1e7),
-        Math.round(spot.lat * 1e7)
+        Math.round(spot.lat * 1e7), '', i18n['ZH-HANT'].spots[SPOTS.indexOf(spot)]
       );
     }
 
@@ -4113,6 +4121,7 @@
     }
 
     async function searchSpot(index) {
+      if (currentLang === 'ZH-HANT') return selectLiveSpot(index);
       const spot = SPOTS[index];
       loadCrowd(spot.areaCode);
       const cat = { label: i18n[currentLang].spots[index], icon: spot.emoji };

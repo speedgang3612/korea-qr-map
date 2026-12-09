@@ -99,6 +99,7 @@ const walkGuide = (() => {
     trip=null;
     stopWatching();
     clearMap();
+    guideHome.showPinLabel();
     $('explorer').classList.remove('walking');
     $('walkCard').hidden=true;
     if (restore) guideHome.restoreCard();
@@ -133,8 +134,14 @@ const walkGuide = (() => {
         objects.push(new maps.Polyline({map,path,strokeColor:'#a74615',strokeWeight:4,strokeStyle:'shortdash',zIndex:4,clickable:false}));
       }
     }
-    map.fitBounds(bounds,{top:56,right:38,bottom:38,left:38});
+    updatePinLabel(s);
+    map.fitBounds(bounds,{top:56,right:currentLang==='ZH-HANT' && s.target.hantName ? Math.min(150,map.getSize().width/3) : 38,bottom:38,left:38});
     return true;
+  }
+  function updatePinLabel(s) {
+    const end=s.shape?.segments.at(-1).end;
+    const [lng,lat]=end || [s.target.lng,s.target.lat];
+    guideHome.showPinLabel(s.target.hantName,lng,lat,Boolean(end));
   }
   function render() {
     const s=trip;
@@ -229,6 +236,7 @@ const walkGuide = (() => {
     ++translationId;
     clearMap();
     Object.assign(s,{origin,fromGPS,state:'loading',data:null,shape:null,translated:[],progress:0,lastMatched:0,localKeyMissing:false,finalApproach:false,doorMarker:null,nearDoor:false});
+    updatePinLabel(s);
     render();
     const destination=s.door || [s.target.lng,s.target.lat];
     const params=new URLSearchParams({mode:'walk',geometry:'1',start_x:origin[0],start_y:origin[1],end_x:destination[0],end_y:destination[1],name:s.target.nameKo || s.target.displayName});
@@ -329,7 +337,7 @@ const walkGuide = (() => {
   $('walkOptions').onclick=()=>{
     const dest=trip.target;
     close();
-    openMapChooser(dest.nameKo,dest.displayName,Math.round(dest.lng*1e7),Math.round(dest.lat*1e7),dest.kakaoId);
+    openMapChooser(dest.nameKo,dest.displayName,Math.round(dest.lng*1e7),Math.round(dest.lat*1e7),dest.kakaoId,dest.hantName);
   };
   $('walkAction').onclick=()=>{
     const s=trip;
@@ -344,6 +352,7 @@ const walkGuide = (() => {
   };
   window.addEventListener('pagehide',()=>close());
   return {open,close,active:()=>Boolean(trip),language:()=>{if (trip) {
+    updatePinLabel(trip);
     if (trip.doorMarker) {trip.doorMarker.setTitle(doorCopy().door);trip.doorMarker.setIcon(doorIcon());}
     translate(trip);
   }}};
