@@ -40,7 +40,18 @@ const guideHome = (() => {
   function position(lat,lng,recenter) {
     if (!map) return;
     const at = new naver.maps.LatLng(lat,lng);
-    if (!me) me = new naver.maps.Marker({map,position:at,icon:{content:'<span class="position-dot"></span>',anchor:new naver.maps.Point(8,8)}});
+    if (!me) me = new naver.maps.Marker({
+      map, position:at, zIndex:220, clickable:false,
+      icon:{
+        content:`<svg class="position-person" viewBox="0 0 32 40" width="32" height="40" aria-hidden="true">
+          <g fill="#1465bf" stroke="white" stroke-width="3" paint-order="stroke" stroke-linejoin="round">
+            <circle cx="19" cy="6" r="4"/>
+            <path d="M17 11c2-1 4 0 5 2l2 5 5 3-2 3-7-4-2-3-2 7 5 5 3 8-4 1-4-8-5-4-2 6-5 6-3-3 5-6 3-11-3 2-2 5-4-1 3-8 8-5z"/>
+          </g>
+        </svg>`,
+        anchor:new naver.maps.Point(15,38)
+      }
+    });
     else me.setPosition(at);
     if (recenter) center(lat,lng);
   }
