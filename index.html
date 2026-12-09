@@ -2943,8 +2943,8 @@
 
     function setLang(lang) {
       if (!SUPPORTED_LANGS.includes(lang)) lang = 'EN';
-      guideHome.language(lang);
       currentLang = lang;
+      guideHome.language(lang);
       document.documentElement.lang = lang === 'EN' ? 'en' : (lang === 'JA' ? 'ja' : 'zh-Hans');
       // i18n 텍스트 교체
       const t = i18n[lang];

@@ -159,7 +159,8 @@ const walkGuide = (() => {
       metric=Math.max(s.state==='arrived'?0:1,Math.ceil(s.data.summary.duration*fraction/60))+' '+text.min+' · '+fmtDist(dist);
       if (s.following) metric+=' '+text.left;
       const index=s.shape.segments.find(seg=>seg.at+seg.size>s.progress+0.3)?.stepIndex ?? s.shape.segments.at(-1).stepIndex;
-      const say=i=>s.translated?.[i] || s.data.steps[i]?.guidance;
+      const englishPreview = s.data.source === 'osm-public-preview' && currentLang === 'EN';
+      const say = i => englishPreview ? s.data.steps[i]?.guidance : s.translated[i];
       if (s.state==='preview' || s.state==='moving') {
         instruction=say(index) || text.follow;
         if (say(index+1)) next=text.next+' · '+fmtDist(Math.max(0,Math.round(s.shape.ends[index]-s.progress)))+' · '+say(index+1);
@@ -198,8 +199,9 @@ const walkGuide = (() => {
   }
   async function translate(s) {
     const id=++translationId;
-    if (!s.data) return;
     s.translated=[];
+    render();
+    if (!s.data || (s.data.source === 'osm-public-preview' && currentLang === 'EN')) return;
     const steps=s.data.steps;
     for (let offset=0;offset<steps.length;offset+=12) {
       if (trip!==s || id!==translationId) return;
@@ -208,7 +210,9 @@ const walkGuide = (() => {
       try {
         const lines=await deepLTranslate(texts);
         if (trip!==s || id!==translationId) return;
-        lines.forEach((line,i)=>s.translated[offset+i]=line);
+        lines.forEach((line,i)=>{
+          if (line && !/\p{Script=Hangul}/u.test(line)) s.translated[offset+i]=line;
+        });
         render();
       } catch { return; }
     }
@@ -338,6 +342,6 @@ const walkGuide = (() => {
   window.addEventListener('pagehide',()=>close());
   return {open,close,active:()=>Boolean(trip),language:()=>{if (trip) {
     if (trip.doorMarker) {trip.doorMarker.setTitle(doorCopy().door);trip.doorMarker.setIcon(doorIcon());}
-    render();translate(trip);
+    translate(trip);
   }}};
 })();
