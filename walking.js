@@ -253,6 +253,12 @@ const walkGuide = (() => {
       const data=await res.json();
       if (trip!==s || s.request!==controller) return;
       if (!res.ok) {
+        if (['SAME_POINT','EQUAL_POINTS'].includes(data.status)) {
+          close(false);
+          nationwide.pickStart(s.target,point=>open(s.target,point),()=>guideHome.restoreCard(),
+            {lng:origin[0],lat:origin[1]});
+          return;
+        }
         s.localKeyMissing=document.documentElement.hasAttribute('data-walk-endpoint') && data.error==='Local Kakao key required for this route.';
         throw Error('route');
       }
@@ -273,11 +279,10 @@ const walkGuide = (() => {
       stopWatching();s.following=false;s.state='error';render();
     } finally { clearTimeout(timeout); }
   }
-  function open(target, origin = nationwide.gps()) {
+  function open(target, origin = nationwide.routeGps()) {
     close(false);
-    if (!origin) {
-      nationwide.pick(true, point=>open(target,point), ()=>guideHome.restoreCard(),
-        guideHome.searchOrigin() || target);
+    if (!origin || nationwide.samePoint(origin,target)) {
+      nationwide.pickStart(target, point=>open(target,point), ()=>guideHome.restoreCard(),origin);
       return;
     }
     const s=trip={target:{...target},following:false,door:String(target.kakaoId)==='10327558' ? cathedralDoor : null};
@@ -289,7 +294,7 @@ const walkGuide = (() => {
     const s=trip;
     if (!s || s.following) return;
     const start={lat:s.origin[1],lng:s.origin[0]};
-    nationwide.pick(true, point=>open(s.target,point), ()=>{
+    nationwide.pickStart(s.target, point=>open(s.target,point), ()=>{
       if (s.shape) draw(s);
       else guideHome.center(s.target.lat,s.target.lng);
     },start);

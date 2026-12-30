@@ -2315,7 +2315,7 @@
       .route-panel.open { transform: translateX(-50%); }
     }
   </style>
-  <link rel="stylesheet" href="map-home.css?v=national-1">
+  <link rel="stylesheet" href="map-home.css?v=origin-2">
 </head>
 
 <body>
@@ -2359,7 +2359,7 @@
     </div>
     <div class="guide-dock">
       <section id="sightPicker" hidden>
-        <p id="sightPickHint"></p>
+        <p id="sightPickHint" role="status"></p>
         <button type="button" id="sightPickConfirm"></button>
         <button type="button" id="pickGps"></button>
         <button type="button" id="sightPickCancel"></button>
@@ -2623,9 +2623,9 @@
     </div>
   </div>
 
-  <script src="nationwide.js?v=national-1"></script>
-  <script src="map-home.js?v=national-1"></script>
-  <script src="walking.js?v=national-1"></script>
+  <script src="nationwide.js?v=origin-2"></script>
+  <script src="map-home.js?v=origin-2"></script>
+  <script src="walking.js?v=origin-2"></script>
   <script>
     // ── Config ──────────────────────────────────────────────
     // API 키는 Worker 서버사이드에서 관리됨 (보안)
@@ -2904,14 +2904,14 @@
     let regionalSearch = null;
     let lastAreaFix = null;
     let lastCrowdData = null;
-    let lastRouteData = null;
+    let lastRouteData = null, lastRouteError = null;
     let lastRouteMode = null;
     let lastRouteTarget = null;
     let routeRequestToken = 0;
     let routeRenderToken = 0;
     let locationUiState = 'idle';
     let lastLocationErrorCode = null;
-    let locationWatchId = null;
+    let locationWatchId = null, locationAttempt = 0, locationTimer, locationAccuracy = 0, locationFixTime = 0;
     let locationGeocodeToken = 0;
     let weatherUiState = 'idle';
 
@@ -3047,6 +3047,8 @@
       if (lastCrowdData) renderCrowd(lastCrowdData);
       if (routePanelOpen && lastRouteData) {
         translateAndRenderRoute(lastRouteData, lastRouteMode, lastRouteTarget);
+      } else if (routePanelOpen && lastRouteError) {
+        showRouteError(lastRouteMode,lastRouteTarget,lastRouteError);
       }
       // 위치바 주소 언어 갱신 (캐시 우선)
       if (locationReady && userLat !== null) {
@@ -3152,6 +3154,14 @@
       };
     }
 
+    // Older embedded browsers may support AbortController without AbortSignal.timeout.
+    function requestTimeout(ms) {
+      if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+      const controller = new AbortController();
+      setTimeout(()=>controller.abort(),ms);
+      return controller.signal;
+    }
+
     // ── DeepL Translation ────────────────────────────────────
     async function deepLTranslate(texts, signal, target_lang = currentLang) {
       if (!texts.length) return [];
@@ -3161,7 +3171,7 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ text: texts, target_lang }),
-        signal:signal || AbortSignal.timeout(8000)
+        signal:signal || requestTimeout(8000)
       });
       if (!res.ok) throw new Error(`DeepL API ${res.status}`);
       const d = await res.json();
@@ -3409,7 +3419,7 @@
       document.getElementById('routePanelBody').replaceChildren(state);
     }
 
-    async function loadInternalRoute(mode, origin = nationwide.gps(), destination = currentMapTarget) {
+    async function loadInternalRoute(mode, origin = nationwide.routeGps(), destination = currentMapTarget) {
       if (mode === 'walk' && currentMapTarget) {
         const target = { ...currentMapTarget };
         closeMapChooser();
@@ -3421,10 +3431,10 @@
       const target = destination;
       const targetLat = Number(target?.lat);
       const targetLng = Number(target?.lng);
-      if (!origin && target) {
+      if (target && (!origin || nationwide.samePoint(origin,target))) {
         closeMapChooser();
-        nationwide.pick(true, p => loadInternalRoute(mode,p,target), () => guideHome.restoreCard(),
-          guideHome.searchOrigin() || target);
+        closeRoutePanel();
+        nationwide.pickStart(target, p => loadInternalRoute(mode,p,target), () => guideHome.restoreCard(),origin);
         return;
       }
       const startLat = origin?.lat, startLng = origin?.lng;
@@ -3437,7 +3447,7 @@
       const routeMode = mode === 'traffic' ? 'traffic' : 'walk';
       ++routeRenderToken;
       const requestToken = ++routeRequestToken;
-      lastRouteData = null;
+      lastRouteData = lastRouteError = null;
       lastRouteMode = routeMode;
       lastRouteTarget = { ...target, origin };
       closeMapChooser();
@@ -3454,10 +3464,19 @@
       });
 
       try {
-        const response = await fetch(`${WORKER_BASE}/api/kakao-route?${params}`,{signal:AbortSignal.timeout(22000)});
+        const response = await fetch(`${WORKER_BASE}/api/kakao-route?${params}`,{signal:requestTimeout(22000)});
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || `Route API ${response.status}`);
         if (requestToken !== routeRequestToken) return;
+        if (!response.ok && ['EQUAL_POINTS','SAME_POINT'].includes(data.status)) {
+          closeRoutePanel();
+          nationwide.pickStart(target,p=>loadInternalRoute(mode,p,target),()=>guideHome.restoreCard(),origin);
+          return;
+        }
+        if (response.status === 404 && data.status) {
+          showRouteError(routeMode,lastRouteTarget,'noTransit');
+          return;
+        }
+        if (!response.ok) throw new Error(data.error || `Route API ${response.status}`);
         lastRouteData = data;
         await translateAndRenderRoute(data, routeMode, lastRouteTarget);
       } catch (error) {
@@ -3619,12 +3638,14 @@
       button.textContent = nationwide.copy().change;
       button.onclick = () => {
         closeRoutePanel();
-        nationwide.pick(true, point=>loadInternalRoute(mode,point,target),openRoutePanel,target.origin);
+        nationwide.pickStart(target, point=>loadInternalRoute(mode,point,target),openRoutePanel,target.origin);
       };
       return button;
     }
 
-    function showRouteError(mode, target) {
+    function showRouteError(mode, target, reason = 'service') {
+      lastRouteError = reason;
+      const noTransit = reason === 'noTransit';
       const t = i18n[currentLang];
       const body = document.getElementById('routePanelBody');
       const state = document.createElement('div');
@@ -3633,16 +3654,21 @@
       icon.className = 'msg-icon';
       icon.textContent = '🧭';
       const title = document.createElement('h3');
-      title.textContent = t.routeErrorTitle;
+      title.textContent = noTransit ? nationwide.routeCopy().noTransit : t.routeErrorTitle;
       const message = document.createElement('p');
-      message.textContent = t.routeErrorBody;
+      message.textContent = noTransit ? nationwide.routeCopy().alternatives : t.routeErrorBody;
       const actions = document.createElement('div');
       actions.className = 'route-actions';
       const retry = document.createElement('button');
       retry.className = 'route-action';
       retry.type = 'button';
-      retry.textContent = t.routeRetry;
-      retry.addEventListener('click', () => loadInternalRoute(mode,target.origin,target));
+      retry.textContent = noTransit ? t.walkRouteTitle : t.routeRetry;
+      retry.addEventListener('click', () => {
+        if (!noTransit) return loadInternalRoute(mode,target.origin,target);
+        closeRoutePanel();
+        closeResults();
+        walkGuide.open(target,target.origin);
+      });
       const fallback = document.createElement('a');
       fallback.className = 'route-action secondary';
       fallback.href = kakaoWebRouteUrl(mode, target, target.origin.lat, target.origin.lng);
@@ -4155,7 +4181,16 @@
       document.getElementById('tapHint').style.display = state === 'success' ? 'block' : 'none';
     }
 
+    function stopLocationAttempt() {
+      ++locationAttempt;
+      clearTimeout(locationTimer);
+      if (locationWatchId !== null) navigator.geolocation?.clearWatch(locationWatchId);
+      locationWatchId = null;
+    }
+
     function clearLocation(code) {
+      stopLocationAttempt();
+      locationAccuracy = 0;
       locationReady = false;
       ++locationGeocodeToken;
       ++weatherRequest;
@@ -4180,70 +4215,81 @@
 
     function initLocation(lowAccuracy = false) {
       if (locationUiState === 'loading') return;
-      if (locationWatchId !== null) {
-        navigator.geolocation.clearWatch(locationWatchId);
-        locationWatchId = null;
-      }
+      stopLocationAttempt();
+      const attempt = locationAttempt;
       locationUiState = 'loading';
       lastLocationErrorCode = null;
       syncLocationCopy();
-      if (!navigator.geolocation) {
-        locationUiState = 'error';
-        lastLocationErrorCode = 'unsupported';
-        syncLocationCopy();
-        nationwide.locationChanged();
-        return;
+      if (!navigator.geolocation) { clearLocation('unsupported'); return; }
+
+      function failed(code) {
+        if (attempt !== locationAttempt) return;
+        if (locationUiState === 'success' && code !== 1) return;
+        if (!lowAccuracy && (code === 2 || code === 3)) {
+          locationUiState = 'idle';
+          initLocation(true);
+          return;
+        }
+        clearLocation(code);
       }
-      locationWatchId = navigator.geolocation.watchPosition(
-        pos => {
-          if (!nationwide.valid({lat:pos.coords.latitude,lng:pos.coords.longitude})) {
-            clearLocation(2);
-            return;
-          }
-          const firstFix = !locationReady;
-          userLat = pos.coords.latitude;
-          userLng = pos.coords.longitude;
-          locationReady = true;
-          locationUiState = 'success';
-          nationwide.locationChanged();
-          if (!firstFix && lastAreaFix && haversine(lastAreaFix.lat, lastAreaFix.lng, userLat, userLng) < 100) return;
-          lastAreaFix = {lat:userLat, lng:userLng};
-          guideHome.position(userLat, userLng, firstFix);
-          const geocodeToken = ++locationGeocodeToken;
-          const geocodeLang = currentLang;
-          Object.keys(addrCache).forEach(lang => delete addrCache[lang]);
-          if (!getRequestedArea() && !currentLiveArea) {
-            const nearest = nearestSupportedSpot(userLat, userLng);
-            if (nearest && nearest.dist <= 15000) loadCrowd(nearest.areaCode);
-          }
-          setBar('success', i18n[currentLang].locationFound, i18n[currentLang].locationFoundDetail);
-          if (firstFix) showToast(i18n[currentLang].locationReadyToast);
-          reverseGeocodeLocalized(userLat, userLng, geocodeLang)
-            .then(({address:addr, region}) => {
-              if (geocodeToken !== locationGeocodeToken) return;
-              loadRegionalSpots(userLat, userLng, region);
-              userDistrict = addr;
-              addrCache[geocodeLang] = addr;
-              if (currentLang === geocodeLang) setBar('success', '📍 ' + addr, '');
-              fetchWeather(userLat, userLng, userDistrict);
-            })
-            .catch(() => {
-              if (geocodeToken !== locationGeocodeToken) return;
-              if (currentLang === geocodeLang) setBar('success', i18n[currentLang].locationFound, '');
-              fetchWeather(userLat, userLng, '');
-            });
-        },
-        err => {
-          if (locationReady && err.code !== 1) return;
-          if (!locationReady && err.code === 3 && !lowAccuracy) {
-            locationUiState = 'idle';
-            initLocation(true);
-            return;
-          }
-          clearLocation(err.code);
-        },
-        { enableHighAccuracy: !lowAccuracy, timeout: 20000, maximumAge: lowAccuracy ? 60000 : 0 }
-      );
+
+      function received(pos) {
+        if (attempt !== locationAttempt) return;
+        clearTimeout(locationTimer);
+        if (!nationwide.valid({lat:pos.coords.latitude,lng:pos.coords.longitude})) {
+          clearLocation(2);
+          return;
+        }
+        const firstFix = !locationReady || locationUiState === 'loading';
+        locationAccuracy = pos.coords.accuracy;
+        locationFixTime = pos.timestamp || Date.now();
+        userLat = pos.coords.latitude;
+        userLng = pos.coords.longitude;
+        locationReady = true;
+        locationUiState = 'success';
+        nationwide.locationChanged();
+        if (!firstFix && lastAreaFix && haversine(lastAreaFix.lat, lastAreaFix.lng, userLat, userLng) < 100) return;
+        lastAreaFix = {lat:userLat, lng:userLng};
+        guideHome.position(userLat, userLng, firstFix);
+        const geocodeToken = ++locationGeocodeToken;
+        const geocodeLang = currentLang;
+        Object.keys(addrCache).forEach(lang => delete addrCache[lang]);
+        if (!getRequestedArea() && !currentLiveArea) {
+          const nearest = nearestSupportedSpot(userLat, userLng);
+          if (nearest && nearest.dist <= 15000) loadCrowd(nearest.areaCode);
+        }
+        setBar('success', i18n[currentLang].locationFound, i18n[currentLang].locationFoundDetail);
+        if (firstFix) showToast(i18n[currentLang].locationReadyToast);
+        reverseGeocodeLocalized(userLat, userLng, geocodeLang)
+          .then(({address:addr, region}) => {
+            if (geocodeToken !== locationGeocodeToken) return;
+            loadRegionalSpots(userLat, userLng, region);
+            userDistrict = addr;
+            addrCache[geocodeLang] = addr;
+            if (currentLang === geocodeLang) setBar('success', '📍 ' + addr, '');
+            fetchWeather(userLat, userLng, userDistrict);
+          })
+          .catch(() => {
+            if (geocodeToken !== locationGeocodeToken) return;
+            if (currentLang === geocodeLang) setBar('success', i18n[currentLang].locationFound, '');
+            fetchWeather(userLat, userLng, '');
+          });
+      }
+
+      // Some embedded browsers never call either callback. Bound both attempts.
+      const timeout = lowAccuracy ? 6000 : 9000;
+      locationTimer = setTimeout(()=>failed(3),timeout + 1000);
+      const options = {enableHighAccuracy:!lowAccuracy,timeout,maximumAge:lowAccuracy ? 30000 : 0};
+      const onError = err=>failed(err.code || 2);
+      try {
+        if (lowAccuracy || !navigator.geolocation.watchPosition) {
+          navigator.geolocation.getCurrentPosition(received,onError,options);
+        } else {
+          locationWatchId = navigator.geolocation.watchPosition(received,onError,options);
+        }
+      } catch (err) {
+        failed(err.name === 'SecurityError' ? 1 : 2);
+      }
     }
 
     async function initPreviouslyGrantedLocation() {

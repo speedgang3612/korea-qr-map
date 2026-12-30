@@ -13,19 +13,75 @@ const nationwide = (() => {
   }
   const valid = p => p && p.lat >= 32 && p.lat <= 39.5 && p.lng >= 124 && p.lng <= 132;
   const gps = () => locationReady && valid({lat:userLat,lng:userLng}) ? {lat:userLat,lng:userLng,gps:true} : null;
+  const routeText = {
+    EN: {
+      same:'The pin is at your destination. Use your location or move the pin to your start.',
+      blocked:'Location access denied. Open korea-guide.kr in Chrome or Safari and allow location, or move the pin to your start.',
+      manual:'Location unavailable. Tap the map or move the pin to choose your start.',
+      coarse:'Location is approximate. Check the pin and adjust it before confirming.',
+      noTransit:'No public transit route found', alternatives:'Try walking or choose a different starting point.'
+    },
+    JA: {
+      same:'ピンが目的地にあります。現在地を使うか、出発地にピンを移動してください。',
+      blocked:'位置情報が許可されていません。ChromeかSafariで korea-guide.kr を開いて許可するか、出発地にピンを移動してください。',
+      manual:'位置情報を取得できません。地図をタップして出発地を選んでください。',
+      coarse:'おおよその位置です。出発地のピンを確認して調整してください。',
+      noTransit:'公共交通の経路が見つかりません', alternatives:'徒歩に切り替えるか、出発地を変更してください。'
+    },
+    'ZH-HANS': {
+      same:'标记在目的地。请使用当前位置或将标记移至起点。',
+      blocked:'定位权限被拒绝。请在 Chrome 或 Safari 中打开 korea-guide.kr 并允许定位，或移动标记选择起点。',
+      manual:'无法定位。请点击地图或移动标记选择起点。',
+      coarse:'位置为大致范围。请确认并调整起点标记。',
+      noTransit:'未找到公共交通路线', alternatives:'请尝试步行或更改起点。'
+    },
+    'ZH-HANT': {
+      same:'圖釘位於目的地。請使用目前位置或將圖釘移至起點。',
+      blocked:'定位權限遭拒。請在 Chrome 或 Safari 中開啟 korea-guide.kr 並允許定位，或移動圖釘選擇起點。',
+      manual:'無法定位。請點選地圖或移動圖釘選擇起點。',
+      coarse:'位置為大致範圍。請確認並調整起點圖釘。',
+      noTransit:'找不到大眾運輸路線', alternatives:'請嘗試步行或更改起點。'
+    }
+  };
+  const routeCopy = () => routeText[currentLang];
+  const samePoint = (a,b) => valid(a) && valid(b) && haversine(a.lat,a.lng,b.lat,b.lng) < 10;
+  const routeGps = () => locationAccuracy > 150 || Date.now()-locationFixTime > 120000 ? null : gps();
   let picker = null, previous = {type:'sights'};
   function language() {
     const t = copy();
     el('searchArea').textContent = t.area;
     el('walkChange').textContent = t.change;
-    el('sightPickHint').textContent = picker?.route ? t.startHint : t.choose;
-    el('sightPickConfirm').textContent = picker?.route ? t.start : t.here;
+    updatePicker();
+    el('sightPickConfirm').textContent = picker?.target ? t.start : t.here;
     el('sightPickCancel').textContent = sightPickCopy[currentLang].cancel;
     el('pickGps').textContent = el('sightUseGps').textContent = i18n[currentLang].locationCta;
     el('sightPickOpen').textContent = sightPickCopy[currentLang].choose;
     if (!regionalSearch) el('regionalShortcutText').textContent = regionalCopy[currentLang].title;
   }
-  function pick(route, confirm, cancel, origin) {
+  function updatePicker() {
+    if (!picker) return;
+    const atDestination = samePoint(guideHome.mapPoint(), picker.target);
+    const route = routeCopy(), t = copy();
+    const button = el('sightPickConfirm');
+    button.disabled = Boolean(atDestination);
+    el('pickGps').disabled = Boolean(picker.waiting);
+    el('sightPicker').classList.toggle('prefer-gps', Boolean(atDestination));
+    const hint = el('sightPickHint');
+    if (picker.waiting) hint.textContent = i18n[currentLang].locationLoading;
+    else if (picker.failure) {
+      const errors = i18n[currentLang].locationErrors;
+      hint.textContent = picker.target ? (picker.failure === 1 ? route.blocked : route.manual) :
+        (errors[picker.failure] || errors.other)[0] + ' · ' + t.choose;
+    } else if (atDestination) hint.textContent = route.same;
+    else if (picker.coarse) hint.textContent = route.coarse;
+    else hint.textContent = picker.target ? t.startHint : t.choose;
+  }
+  function moved() {
+    if (!picker) return;
+    picker.waiting = picker.failure = picker.coarse = false;
+    updatePicker();
+  }
+  function pick(target, confirm, cancel, origin) {
     if (!guideHome.walkingMap()) {
       showToast(guideHome.copy().unavailable);
       cancel?.();
@@ -33,9 +89,10 @@ const nationwide = (() => {
     }
     guideHome.closeDrawer();
     closeResults();
-    picker = {route,confirm,cancel};
-    language();
+    picker = {target,confirm,cancel};
     guideHome.pickSightOrigin(true, origin);
+    language();
+    if (el('sightPickConfirm').disabled) el('pickGps').focus({preventScroll:true});
   }
   function finish(point) {
     const action = picker;
@@ -45,15 +102,27 @@ const nationwide = (() => {
     if (point) action.confirm(point);
     else action.cancel?.();
   }
+  function pickStart(target,confirm,cancel,origin) {
+    const coarse = !origin && gps() && !routeGps() && locationAccuracy > 150;
+    pick(target, confirm, cancel, origin || (coarse && gps()) || guideHome.searchOrigin() || target);
+    if (!picker) return;
+    picker.coarse = coarse;
+    if (!origin && locationUiState === 'error') picker.failure = lastLocationErrorCode;
+    if (!origin && locationUiState === 'loading' && !gps()) picker.waiting = true;
+    updatePicker();
+  }
   function locationChanged() {
     if (!picker?.waiting) return;
-    if (gps()) {
+    if (gps() && locationUiState === 'success') {
+      picker.waiting = false;
+      picker.coarse = Boolean(picker.target && !routeGps());
       guideHome.useLocation();
-      finish(gps());
+      if (picker.coarse || samePoint(gps(),picker.target)) updatePicker();
+      else finish(gps());
     } else if (locationUiState !== 'loading') {
       picker.waiting = false;
-      const errors = i18n[currentLang].locationErrors;
-      el('sightPickHint').textContent = (errors[lastLocationErrorCode] || errors.other)[0] + ' · ' + copy().choose;
+      picker.failure = lastLocationErrorCode || 'other';
+      updatePicker();
     }
   }
   function setup() {
@@ -64,16 +133,17 @@ const nationwide = (() => {
         el('sightPickHint').textContent = copy().zoom;
         return;
       }
-      if (!picker.route) guideHome.explore();
+      if (samePoint(point,picker.target)) { updatePicker(); return; }
+      if (!picker.target) guideHome.explore();
       finish(point);
     };
     el('pickGps').onclick = () => {
+      if (!picker || picker.waiting) return;
       picker.waiting = true;
-      if (!gps()) {
-        el('sightPickHint').textContent = i18n[currentLang].locationLoading;
-        initLocation();
-      }
-      locationChanged();
+      picker.failure = false;
+      updatePicker();
+      if (!gps() || (picker.target && !routeGps())) initLocation();
+      else locationChanged();
     };
     el('sightPickOpen').onclick = () => pick(false, point => run(previous,point));
     el('sightUseGps').onclick = () => {
@@ -144,6 +214,7 @@ const nationwide = (() => {
   };
   const transport = {rail:'기차역',terminal:'버스터미널',airport:'공항'};
   const names = {
+    '태종대유원지':['taejongdae','taejongdae park','taejongdae resort park','taejongdae recreation area','太宗台','太宗臺','テジョンデ'],
     '해운대해수욕장':['haeundae beach','해운대 해수욕장','海雲台海水浴場','海云台海水浴场'],
     '해운대':['haeundae','海雲台','海云台','ヘウンデ'],
     '부산역':['busan station','釜山駅','釜山站'],
@@ -170,7 +241,7 @@ const nationwide = (() => {
       } else params.set('radius',radius);
     }
     const endpoint = code ? 'kakao-category' : 'kakao-keyword';
-    const res = await fetch(WORKER_BASE + '/api/' + endpoint + '?' + params, {signal:AbortSignal.timeout(10000)});
+    const res = await fetch(WORKER_BASE + '/api/' + endpoint + '?' + params, {signal:requestTimeout(10000)});
     if (!res.ok) throw Error('Kakao ' + res.status);
     const data = await res.json();
     const from = origin || gps();
@@ -198,7 +269,7 @@ const nationwide = (() => {
       if (items.length >= 3 || (items.length && type === 'subway')) break;
     }
     if (!items.length && query && !/[가-힣]/.test(name) && token === resultsVersion) {
-      const [ko] = await deepLTranslate([name],AbortSignal.timeout(4000),'KO').catch(()=>[]);
+      const [ko] = await deepLTranslate([name],requestTimeout(4000),'KO').catch(()=>[]);
       if (ko && ko !== name && ko.length <= 100 && token === resultsVersion)
         items = await places(ko,null,origin,radii.at(-1));
     }
@@ -249,7 +320,7 @@ const nationwide = (() => {
       };
       display([]);
       try {
-        const translated = await deepLTranslate(lastItems.flatMap(it=>[it.nameKo,it.addrKo]),AbortSignal.timeout(6000));
+        const translated = await deepLTranslate(lastItems.flatMap(it=>[it.nameKo,it.addrKo]),requestTimeout(6000));
         if (translated.length) display(translated);
       } catch { /* Keep the Korean results available. */ }
     } catch (error) {
@@ -266,6 +337,6 @@ const nationwide = (() => {
     const spec = parse(query);
     run(spec,spec.type || spec.local ? guideHome.searchOrigin() : null);
   }
-  return {setup,language,copy,pick,locationChanged,gps,valid,search,
+  return {setup,language,copy,pickStart,samePoint,routeCopy,routeGps,moved,updatePicker,locationChanged,gps,valid,search,
     nearby:type=>run({type},guideHome.searchOrigin())};
 })();

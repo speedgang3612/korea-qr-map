@@ -31,6 +31,11 @@
 #sightPicker button,#sightOriginTools button {min-height:42px;padding:7px 14px;border-radius:10px;background:white;border:1px solid #a4c4bc;color:#164d43;font:600 .9rem system-ui;cursor:pointer;}
 #sightPicker #sightPickConfirm {background:#006e60;color:white;border-color:#006e60;}
 #sightOriginTools {padding:8px 16px;background:white;}
+#sightPicker.prefer-gps #pickGps {order:-1;background:#006e60;color:white;border-color:#006e60;}
+#sightPicker.prefer-gps p {order:-2;}
+#sightPicker #sightPickConfirm:disabled {background:#f1f4f3;color:#64736e;border-color:#d5dfda;cursor:default;}
+#pickGps:disabled {opacity:.65;cursor:wait;}
+.route-action {padding:8px 12px;white-space:normal;overflow-wrap:anywhere;text-align:center;}
 .map-chips {position:absolute;z-index:1;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:8px;}
 .map-chips button {border:1px solid #c5cfca;background:#fff;box-shadow:0 2px 7px #173a3622;border-radius:28px;padding:10px 16px;display:flex;align-items:center;gap:7px;white-space:nowrap;color:#192a37;font-weight:700!important;}
 .map-chips button:hover,.guide-dock button:hover {background:#f0f6f3;}

@@ -203,6 +203,8 @@ const guideHome = (() => {
       maps.Event.addListener(map,'zoom_changed',() => {
         if (!locationReady && map.getZoom() >= 10 && el('sightPicker').hidden && !walkGuide.active()) explore();
       });
+      maps.Event.addListener(map,'center_changed',nationwide.updatePicker);
+      maps.Event.addListener(map,'dragstart',nationwide.moved);
       maps.Event.addListener(map,'dragend',() => {
         if (el('sightPicker').hidden && !walkGuide.active()) explore();
       });
@@ -210,6 +212,7 @@ const guideHome = (() => {
         if (!el('sightPicker').hidden && event.coord) {
           if (map.getZoom() < 10) map.setZoom(13);
           map.setCenter(event.coord);
+          nationwide.moved();
         }
       });
       new ResizeObserver(([entry]) => {
