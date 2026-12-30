@@ -334,9 +334,17 @@ function normalizeTransitRoute(data) {
   const route = routes
     .filter(item => item?.properties)
     .sort((a, b) => safeNumber(a.properties.totalTime) - safeNumber(b.properties.totalTime))[0];
-  if (!route) return null;
+  if (!route || !Array.isArray(route.steps) || !route.steps.length) return null;
 
-  const allSteps = Array.isArray(route.steps) ? route.steps : [];
+  const allSteps = route.steps;
+  const steps = allSteps.slice(0, MAX_ROUTE_STEPS).map(step => {
+    const normalized = normalizeRouteStep(step);
+    const vehicles = step?.properties?.vehicles;
+    // A leg can accept more than one bus or several services on the same line.
+    normalized.lines = [...new Set((Array.isArray(vehicles) ? vehicles : [])
+      .map(v => String(v?.name || '').trim().slice(0,80)).filter(Boolean))].slice(0,24);
+    return normalized;
+  });
   return {
     summary: {
       distance: safeNumber(route.properties.totalDistance),
@@ -345,7 +353,7 @@ function normalizeTransitRoute(data) {
       fare: safeNumber(route.properties.fare?.value),
       routeType: String(route.properties.type || 'TRANSIT').slice(0, 40),
     },
-    steps: allSteps.slice(0, MAX_ROUTE_STEPS).map(step => normalizeRouteStep(step)),
+    steps,
     truncated: allSteps.length > MAX_ROUTE_STEPS,
     fallbackUrl: safeUrl(data.properties?.landingURL),
   };

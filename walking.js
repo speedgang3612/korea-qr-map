@@ -153,7 +153,7 @@ const walkGuide = (() => {
     $('walkClose').setAttribute('aria-label',text.close);
     $('walkOrigin').textContent=text.walk+' · '+(s.fromGPS?text.gps:nationwide.copy().fromPoint);
     $('walkTitle').textContent=s.target.displayName;
-    $('walkOptions').textContent=text.options;
+    $('walkOptions').textContent=transitText().maps;
     $('walkChange').hidden=s.following || s.state==='loading';
     $('walkLocate').textContent=i18n[currentLang].locationCta;
     $('walkLocate').hidden=s.fromGPS || !['missing','error'].includes(s.state);
@@ -288,6 +288,7 @@ const walkGuide = (() => {
     const s=trip={target:{...target},following:false,door:String(target.kakaoId)==='10327558' ? cathedralDoor : null};
     guideHome.showMarkers(false);
     request(s,[origin.lng,origin.lat],Boolean(origin.gps));
+    $('walkCard').scrollTop=0;
     $('walkClose').focus({preventScroll:true});
   }
   $('walkChange').onclick=()=>{
@@ -361,10 +362,15 @@ const walkGuide = (() => {
   }
   $('walkClose').onclick=()=>close();
   $('walkLocate').onclick=()=>watchTrip(trip);
-  $('walkOptions').onclick=()=>{
-    const dest=trip.target;
+  $('walkOptions').onclick=()=>openOtherMaps(trip.target);
+  $('walkTransit').onclick=()=>{
+    const s=trip;
+    if (!s) return;
+    const origin = s.following && s.fix && Date.now()-s.fix.timestamp < 20000
+      ? {lat:s.fix.coords.latitude,lng:s.fix.coords.longitude,gps:true}
+      : {lat:s.origin[1],lng:s.origin[0],gps:s.fromGPS};
     close();
-    openMapChooser(dest.nameKo,dest.displayName,Math.round(dest.lng*1e7),Math.round(dest.lat*1e7),dest.kakaoId,dest.hantName);
+    loadInternalRoute('traffic',origin,s.target);
   };
   $('walkAction').onclick=()=>{
     const s=trip;

@@ -77,8 +77,45 @@
 .place-copy small {color:#087866;text-transform:uppercase;font-size:11px;font-weight:750;letter-spacing:.08em;}
 .place-copy h2 {font-size:clamp(17px,2vw,23px);line-height:1.2;margin:3px 0;}
 .place-copy p {font-size:13px;color:#526374;}
-#placeDirections {display:flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:12px;background:var(--green);color:white;font-weight:700;padding:11px 20px;}
-#placeDirections:hover {background:#00584c;}
+/* Shared mode switch for place, walking and transit views. */
+.route-modes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;border-radius:14px;padding:4px;background:#ecf3f1;}
+.route-modes button {border:1px solid #b6cdc6;border-radius:10px;background:white;color:#125348;min-height:42px;font:700 14px/1.15 system-ui!important;cursor:pointer;padding:6px 9px;overflow-wrap:anywhere;}
+.route-modes button[aria-pressed=true],.route-modes button[aria-pressed=true]:hover {color:white;-webkit-text-fill-color:white;background:#006e60;opacity:1;border-color:#006e60;cursor:default;}
+#placeCard .route-modes {width:300px;}
+.place-copy,.walk-heading>div {min-width:0;overflow-wrap:anywhere;}
+#routePanel .route-modes {flex:none;margin:10px 16px 0;background:#dfe9e8;}
+#routePanel .route-panel-body {padding:12px 16px 22px;}
+#mapPickerOverlay {z-index:520;}
+#appOverlay {z-index:530;}
+.map-picker-sheet {max-height:95dvh;overflow:auto;}
+.map-options {grid-template-columns:repeat(2,minmax(0,1fr));}
+.map-options > :not(.route-primary) {grid-column:1/-1;}
+.map-option.route-primary {display:flex;flex-direction:column;text-align:center;align-items:center;justify-content:flex-start;gap:7px;padding:12px 7px;}
+.route-primary .map-option-arrow,.apps-only .route-primary,.apps-only .map-option-divider {display:none;}
+.route-primary .map-option-copy {display:flex;flex-direction:column;align-items:center;flex:1;gap:4px;}
+.route-primary .map-option-copy .map-option-badge {margin-top:auto;}
+.route-hero {padding:14px 16px;border-radius:16px;overflow-wrap:anywhere;}
+.route-hero h2 {margin-bottom:5px;font-size:1.07rem;}
+.route-controls {display:flex;flex-wrap:wrap;gap:6px;}
+.route-controls .view-on-map {margin:4px 0 0;min-height:36px;cursor:pointer;}
+.route-hero .route-metrics {margin-top:11px;gap:6px;}
+.route-metric {padding:8px 11px;border-radius:10px;}
+.route-section-title {margin-top:16px;}
+.route-step {grid-template-columns:30px minmax(0,1fr);gap:9px;padding:12px;overflow-wrap:anywhere;}
+.route-step-icon {width:30px;height:30px;font-size:16px;border-radius:9px;}
+.ride-line {display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;font-size:.92rem;min-height:30px;}
+.line-badge {padding:4px 9px;border-radius:7px;background:#174a79;color:white;line-height:1.25;}
+.stop-row {display:grid;grid-template-columns:4.2em minmax(0,1fr);align-items:baseline;gap:6px;padding:6px 0;font-size:.87rem;line-height:1.38;}
+.stop-row+.stop-row {border-top:1px solid #e2eae7;}
+.stop-label {font-weight:700;color:#006e60;font-size:.78rem;}
+.alight .stop-label {color:#9c4626;}
+.route-step-original {display:block;margin-top:2px;font-size:.77rem;font-weight:500;}
+.line-badge .route-step-original {color:#e2ebf6;}
+.route-step-meta {font-size:.76rem;}
+.transfer-link {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:4px 0;font-size:.82rem;color:#154f48;overflow-wrap:anywhere;}
+.transfer-link strong {padding:5px 10px;border-radius:24px;background:#d9eee7;}
+.transfer-link span {font-weight:650;}
+.foot-step {align-items:center;border-style:dashed;padding-block:10px;}
 #dismissPlace {order:2;}
 #drawerShade {position:fixed;inset:0;background:#14283b55;z-index:48;}
 #guideDrawer {position:fixed;z-index:49;inset:0 0 0 auto;overflow:auto;overscroll-behavior:contain;width:min(100%,420px);background:#f8faf9;box-shadow:-8px 0 30px #1e33352a;}
@@ -110,7 +147,7 @@
   #guideUtilities #emergencyShortcut svg {width:16px;height:16px;}
   #placeCard {grid-template-columns:1fr auto;}
   #dismissPlace {grid-column:2;grid-row:1;align-self:start;}
-  #placeDirections {grid-column:1/-1;}
+  #placeCard .route-modes {grid-column:1/-1;width:100%;}
   .zoom-controls {right:10px;bottom:30px;}
 }
 #walkCard {width:100%;color:#152941;display:grid;gap:5px;}
@@ -126,9 +163,20 @@
 #walkAction {color:white;background:#006e60;border-color:#006e60;font-weight:700;}
 #walkClose {font-size:24px;}
 #walkCredit a {color:#006e60;}
-.route-hero .view-on-map {display:block;margin-top:10px;}
+
 .walk-pin {display:grid;place-items:center;width:24px;height:24px;background:#153b42;color:white;border:2px solid white;border-radius:50%;font:bold 12px system-ui;box-shadow:0 1px 4px #3446;}
-#walkCard {max-height:42dvh;overflow:auto;}
+#walkCard {max-height:52dvh;overflow:auto;overscroll-behavior:contain;}
+#walkCard .route-modes {position:sticky;top:0;z-index:1;}
+.walk-actions button {flex:1 1 auto;min-height:40px;padding:8px 10px;font-size:14px!important;}
+@media(max-width:400px) {
+  #walkAction {flex-basis:100%;}
+  #walkCard {gap:4px;}
+  .route-modes button {padding-inline:4px;font-size:13px!important;}
+  #routePanel .route-panel-header {padding:10px;gap:6px;}
+  #routePanel .rp-back {padding:8px;}
+  #routePanel .route-panel-header strong {font-size:.82rem;}
+  #routePanel .route-lang-btn {min-width:28px;padding-inline:4px;}
+}
 #walkEntranceNote {margin:3px 0;padding:6px 9px;border-left:3px solid #ab4c20;background:#fff6ed;font-size:.82rem;line-height:1.4;}
 .door-pin {display:inline-block;white-space:nowrap;padding:3px 7px;background:#853a16;color:white;border:2px solid white;border-radius:7px;font:bold 12px system-ui;box-shadow:0 1px 5px #0004;}
 #walkAction:disabled {opacity:.55;cursor:default;}

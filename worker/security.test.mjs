@@ -164,4 +164,31 @@ async function call(path, init = {}, env = baseEnv) {
     assert.equal((await search('keyword?query=food')).status,400);
   } finally {globalThis.fetch = original;}
 }
+{
+  const original = globalThis.fetch;
+  const env = {...baseEnv, KAKAO_REST_KEY:'test'};
+  const route = {properties:{totalTime:1800,transfers:1},steps:[
+    {properties:{type:'BUS',vehicles:[{name:'8'},{name:'30'},{name:'101'}],
+      stops:[{name:'봉학초등학교'},{name:'중간 정류장'},{name:'태종대'}]}},
+    {properties:{type:'WALKING',time:60}},
+    {properties:{type:'SUBWAY',vehicles:[{name:'2호선'},{name:'2호선'}],
+      stops:[{name:'못골'},{name:'해운대'}]}}
+  ]};
+  globalThis.fetch = async () => Response.json({status:'OK', routes:[route]});
+  try {
+    const get = () => call('/api/kakao-route?mode=traffic&start_x=129.04&start_y=35.115&end_x=129.16&end_y=35.158',{},env);
+    const data = await (await get()).json();
+    assert.equal(data.summary.transfers,1);
+    const [bus,walk,rail] = data.steps;
+    assert.deepEqual(bus.lines,['8','30','101']);
+    assert.equal(bus.vehicle,'8');
+    assert.equal(bus.startStop,'봉학초등학교');
+    assert.equal(bus.endStop,'태종대');
+    assert.equal(bus.stopCount,3);
+    assert.deepEqual(walk.lines,[]);
+    assert.deepEqual(rail.lines,['2호선']);
+    route.steps = [];
+    assert.equal((await get()).status,404);
+  } finally {globalThis.fetch=original;}
+}
 console.log('Worker security tests passed.');

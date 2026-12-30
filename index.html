@@ -2315,7 +2315,7 @@
       .route-panel.open { transform: translateX(-50%); }
     }
   </style>
-  <link rel="stylesheet" href="map-home.css?v=origin-2">
+  <link rel="stylesheet" href="map-home.css?v=transit-1">
 </head>
 
 <body>
@@ -2366,6 +2366,10 @@
       </section>
       <section id="walkCard" aria-label="Walking directions" hidden>
         <div class="walk-heading"><div><small id="walkOrigin"></small><h2 id="walkTitle"></h2></div><button class="icon-button" id="walkClose" type="button">×</button></div>
+        <div class="route-modes">
+          <button type="button" data-mode-label="walk" aria-pressed="true" disabled>Walking</button>
+          <button type="button" id="walkTransit" data-mode-label="traffic" aria-pressed="false">Public transit</button>
+        </div>
         <strong id="walkMetric"></strong><p id="walkInstruction" role="status"></p><p id="walkNext"></p>
         <p id="walkEntranceNote" hidden></p>
         <div class="walk-actions"><button id="walkAction" type="button"></button><button id="walkLocate" type="button" hidden></button><button id="walkChange" type="button"></button><button id="walkOptions" type="button"></button></div>
@@ -2374,7 +2378,10 @@
       <section id="placeCard" aria-live="polite" hidden>
         <div class="place-copy"><small id="placeKind"></small><h2 id="placeName"></h2><p id="placeAddress"></p></div>
         <button id="dismissPlace" class="icon-button" data-icon="close" aria-label="Close"></button>
-        <button id="placeDirections" data-icon="arrow"><span>Directions</span></button>
+        <div class="route-modes">
+          <button type="button" id="placeDirections" data-mode-label="walk">Walking</button>
+          <button type="button" id="placeTransit" data-mode-label="traffic">Public transit</button>
+        </div>
       </section>
       <div id="guideUtilities">
       <button id="liveShortcut" data-icon="live"><span id="seoulShortcutText"><small>Seoul Live</small><strong id="liveAreaName"></strong><span id="liveLevel" hidden></span></span><span id="regionalShortcutText" hidden></span></button>
@@ -2597,6 +2604,10 @@
         <button class="route-lang-btn" data-route-lang="ZH-HANT" onclick="setLang('ZH-HANT')">繁中</button>
       </div>
     </div>
+    <div class="route-modes">
+      <button type="button" id="transitWalk" data-mode-label="walk" aria-pressed="false">Walking</button>
+      <button type="button" data-mode-label="traffic" aria-pressed="true" disabled>Public transit</button>
+    </div>
     <div class="route-panel-body" id="routePanelBody"></div>
   </div>
 
@@ -2623,9 +2634,9 @@
     </div>
   </div>
 
-  <script src="nationwide.js?v=origin-2"></script>
-  <script src="map-home.js?v=origin-2"></script>
-  <script src="walking.js?v=origin-2"></script>
+  <script src="nationwide.js?v=transit-1"></script>
+  <script src="map-home.js?v=transit-1"></script>
+  <script src="walking.js?v=transit-1"></script>
   <script>
     // ── Config ──────────────────────────────────────────────
     // API 키는 Worker 서버사이드에서 관리됨 (보안)
@@ -3307,7 +3318,13 @@
     let currentMapTarget = null;
     let lastMapTrigger = null;
 
-    function openMapChooser(nameKo, displayName, mapx, mapy, kakaoId = '', hantName = '') {
+    function openOtherMaps(target) {
+      openMapChooser(target.nameKo,target.displayName,Math.round(target.lng*1e7),Math.round(target.lat*1e7),
+        target.kakaoId,target.hantName,true);
+    }
+
+    function openMapChooser(nameKo, displayName, mapx, mapy, kakaoId = '', hantName = '', appsOnly = false) {
+      document.getElementById('mapPickerOverlay').classList.toggle('apps-only',appsOnly);
       guideHome.closeDrawer();
       lastMapTrigger = document.activeElement;
       currentMapTarget = {
@@ -3322,13 +3339,15 @@
       document.getElementById('mapPickerOverlay').classList.add('show');
       document.getElementById('mapPickerOverlay').setAttribute('aria-hidden', 'false');
       document.body.classList.add('map-modal-open');
-      requestAnimationFrame(() => document.querySelector('#mapPickerOverlay .map-option').focus());
+      requestAnimationFrame(() => document.querySelector(appsOnly ?
+        '#mapPickerOverlay .map-option:not(.route-primary)' : '#mapPickerOverlay .map-option').focus());
     }
 
     function updateMapPickerText() {
       const t = i18n[currentLang];
       if (!t) return;
-      document.getElementById('mapPickerTitle').textContent = t.mapChooseTitle;
+      document.getElementById('mapPickerTitle').textContent = document.getElementById('mapPickerOverlay').classList.contains('apps-only')
+        ? transitText().maps : t.mapChooseTitle;
       document.getElementById('mapPickerSubtitle').textContent = currentMapTarget
         ? t.mapChooseSubtitle(currentMapTarget.displayName)
         : t.mapChooseSubtitle('');
@@ -3349,7 +3368,8 @@
       document.getElementById('mapPickerOverlay').classList.remove('show');
       document.getElementById('mapPickerOverlay').setAttribute('aria-hidden', 'true');
       document.body.classList.remove('map-modal-open');
-      if (lastMapTrigger && typeof lastMapTrigger.focus === 'function') lastMapTrigger.focus();
+      lastMapTrigger?.focus({preventScroll:true});
+      lastMapTrigger = null;
     }
 
     function mapLinks(provider, target) {
@@ -3419,12 +3439,16 @@
       document.getElementById('routePanelBody').replaceChildren(state);
     }
 
+    document.getElementById('transitWalk').onclick = () => {
+      if (lastRouteTarget) loadInternalRoute('walk',lastRouteTarget.origin,lastRouteTarget);
+    };
+
     async function loadInternalRoute(mode, origin = nationwide.routeGps(), destination = currentMapTarget) {
-      if (mode === 'walk' && currentMapTarget) {
-        const target = { ...currentMapTarget };
+      if (mode === 'walk' && destination) {
         closeMapChooser();
+        closeRoutePanel();
         closeResults();
-        walkGuide.open(target);
+        walkGuide.open(destination,origin);
         return;
       }
       const t = i18n[currentLang];
@@ -3452,6 +3476,7 @@
       lastRouteTarget = { ...target, origin };
       closeMapChooser();
       openRoutePanel();
+      document.getElementById('routePanelBody').scrollTop = 0;
       showRouteLoading();
 
       const params = new URLSearchParams({
@@ -3486,31 +3511,137 @@
       }
     }
 
-    async function translateAndRenderRoute(data, mode, target) {
-      const renderToken = ++routeRenderToken;
-      const steps = Array.isArray(data?.steps) ? data.steps : [];
-      const guidance = steps.map(step => String(step.guidance || '')).filter(Boolean);
-      let translated = guidance;
-      if (guidance.length) {
-        try {
-          translated = await deepLTranslate(guidance);
-        } catch (error) {
-          console.warn('Route translation failed:', error);
-        }
-      }
-      if (renderToken !== routeRenderToken) return;
-
-      let translationIndex = 0;
-      const translatedSteps = steps.map(step => ({
-        ...step,
-        translatedGuidance: step.guidance
-          ? (translated[translationIndex++] || step.guidance)
-          : '',
-      }));
-      renderInternalRoute({ ...data, steps: translatedSteps }, mode, target);
+    function transitText() {
+      return {
+        EN:{maps:'Other maps',bus:'Bus',rail:'Subway',on:'Board',off:'Get off',transfer:'Transfer',stops:n=>n===1?'1 stop':n+' stops',line:n=>'Line '+n},
+        JA:{maps:'他の地図',bus:'バス',rail:'地下鉄',on:'乗車',off:'下車',transfer:'乗り換え',stops:n=>n+'駅・停留所',line:n=>n+'号線'},
+        'ZH-HANS':{maps:'其他地图',bus:'公交车',rail:'地铁',on:'上车',off:'下车',transfer:'换乘',stops:n=>n+'站',line:n=>n+'号线'},
+        'ZH-HANT':{maps:'其他地圖',bus:'公車',rail:'地鐵',on:'上車',off:'下車',transfer:'轉乘',stops:n=>n+'站',line:n=>n+'號線'}
+      }[currentLang];
     }
 
-    function renderInternalRoute(data, mode, target) {
+    // Paint the provider's stop names first. Translate only text, never route numbers.
+    async function translateAndRenderRoute(data, mode, target) {
+      const token = ++routeRenderToken;
+      const names = new Map();
+      function bilingual(container, value) {
+        if (!value) return;
+        const label = document.createElement('span');
+        label.textContent = value;
+        label.lang = 'ko';
+        container.append(label);
+        if (!/[가-힣]/.test(value)) return;
+        if (!names.has(value)) names.set(value,[]);
+        names.get(value).push(label);
+      }
+      renderInternalRoute(data,mode,target,bilingual);
+      const pending = [...names.keys()];
+      while (pending.length && token === routeRenderToken) {
+        const batch = [];
+        let chars = 0;
+        while (pending.length && batch.length < 24 && chars + pending[0].length <= 3000) {
+          chars += pending[0].length;
+          batch.push(pending.shift());
+        }
+        if (!batch.length) return;
+        try {
+          const translations = await deepLTranslate(batch);
+          if (token !== routeRenderToken) return;
+          batch.forEach((ko,i) => {
+            const text = translations[i]?.trim();
+            if (!text || text === ko) return;
+            for (const node of names.get(ko)) {
+              const original = document.createElement('small');
+              original.lang = 'ko';
+              original.className = 'route-step-original';
+              original.textContent = ko;
+              node.removeAttribute('lang');
+              node.textContent = text;
+              node.append(original);
+            }
+          });
+        } catch { return; }
+      }
+    }
+
+    function transitSteps(steps, bilingual) {
+      const text = transitText();
+      const part = (tag,cls,value) => {
+        const el = document.createElement(tag);
+        el.className = cls;
+        if (value) el.textContent = value;
+        return el;
+      };
+      const list = part('div','route-steps');
+      const isRide = step => /BUS|SUBWAY/.test(step.type);
+      const lines = step => step.lines?.length ? step.lines : step.vehicle ? [step.vehicle] : [];
+      function service(step) {
+        const rail = step.type.includes('SUBWAY');
+        const numbers = lines(step).map(name => {
+          const match = rail && name.match(/^(\d+)호선$/);
+          return match ? text.line(match[1]) : name;
+        });
+        return [rail ? text.rail : text.bus, numbers.join(' / ')].filter(Boolean).join(' ');
+      }
+      function stopRow(label,name,cls) {
+        const row = part('div','stop-row '+cls);
+        row.append(part('span','stop-label',label));
+        const stop = part('strong','stop-name');
+        bilingual(stop,name);
+        row.append(stop);
+        return row;
+      }
+
+      let previousRide = null, transfers = 0;
+      steps.forEach((step,index) => {
+        const ride = isRide(step);
+        // Connect consecutive rides once, including transfers with a walking leg.
+        if (previousRide) {
+          const next = steps.slice(index).find(isRide);
+          if (next) {
+            const transfer = part('div','transfer-link');
+            transfer.append(part('strong','',text.transfer+' '+(++transfers)),
+              part('span','',service(previousRide)+' → '+service(next)));
+            list.append(transfer);
+          }
+          previousRide = null;
+        }
+        const card = part('article','route-step ' + (ride ? 'ride-step' : 'foot-step'));
+        card.append(part('span','route-step-icon',routeStepIcon(step.type)));
+        const copy = part('div','step-copy');
+        if (ride) {
+          const heading = part('h4','ride-line');
+          const rail = step.type.includes('SUBWAY');
+          heading.append(part('span','',rail ? text.rail : text.bus));
+          for (const name of lines(step)) {
+            const badge = part('span','line-badge');
+            const match = rail && name.match(/^(\d+)호선$/);
+            if (match) badge.textContent = text.line(match[1]);
+            else bilingual(badge,name);
+            heading.append(badge);
+          }
+          copy.append(heading);
+          if (step.startStop) copy.append(stopRow(text.on,step.startStop,'board'));
+          if (step.endStop) copy.append(stopRow(text.off,step.endStop,'alight'));
+          previousRide = step;
+        }
+        if (!ride || !step.startStop || !step.endStop || !lines(step).length) {
+          const guidance = part('div','route-step-text');
+          bilingual(guidance,step.guidance || (ride ? '' : i18n[currentLang].walkRouteTitle));
+          copy.append(guidance);
+        }
+        const meta = [];
+        if (ride && step.stopCount > 1) meta.push(text.stops(step.stopCount - 1));
+        if (step.duration > 0) meta.push(formatRouteDuration(step.duration));
+        if (step.distance > 0) meta.push(fmtDist(step.distance));
+        if (meta.length) copy.append(part('div','route-step-meta',meta.join(' · ')));
+        card.append(copy);
+        list.append(card);
+      });
+      return list;
+    }
+
+    function renderInternalRoute(data, mode, target, bilingual) {
       const t = i18n[currentLang];
       const body = document.getElementById('routePanelBody');
       const root = document.createElement('div');
@@ -3522,12 +3653,15 @@
       kicker.textContent = t.routeKicker;
       const title = document.createElement('h2');
       title.textContent = target.displayName || target.nameKo || 'Destination';
-      const modePill = document.createElement('span');
-      modePill.className = 'route-mode-pill';
-      modePill.textContent = mode === 'traffic'
-        ? `🚌 ${t.transitRouteTitle}`
-        : `🚶 ${t.walkRouteTitle}`;
-      hero.append(kicker, title, modePill, changeStartButton(mode,target));
+      const otherMaps = document.createElement('button');
+      otherMaps.type = 'button';
+      otherMaps.className = 'view-on-map';
+      otherMaps.textContent = transitText().maps;
+      otherMaps.onclick = () => openOtherMaps(target);
+      const controls = document.createElement('div');
+      controls.className = 'route-controls';
+      controls.append(changeStartButton(mode,target),otherMaps);
+      hero.append(kicker, title, controls);
 
       const metrics = document.createElement('div');
       metrics.className = 'route-metrics';
@@ -3549,38 +3683,7 @@
       stepsTitle.textContent = t.routeStepsTitle;
       root.appendChild(stepsTitle);
 
-      const stepsList = document.createElement('div');
-      stepsList.className = 'route-steps';
-      (data.steps || []).forEach((step, index) => {
-        const card = document.createElement('article');
-        card.className = 'route-step';
-        const icon = document.createElement('span');
-        icon.className = 'route-step-icon';
-        icon.textContent = routeStepIcon(step.type);
-        const copy = document.createElement('div');
-        const guidance = document.createElement('div');
-        guidance.className = 'route-step-text';
-        guidance.textContent = step.translatedGuidance || step.guidance || `${index + 1}`;
-        const original = document.createElement('div');
-        original.className = 'route-step-original';
-        original.lang = 'ko';
-        original.textContent = step.guidance || '';
-        const meta = document.createElement('div');
-        meta.className = 'route-step-meta';
-        const metaItems = [];
-        if (step.vehicle) metaItems.push(step.vehicle);
-        if (Number(step.distance) > 0) metaItems.push(fmtDist(Number(step.distance)));
-        if (Number(step.duration) > 0) metaItems.push(formatRouteDuration(Number(step.duration)));
-        meta.textContent = metaItems.join(' · ');
-        copy.append(guidance);
-        if (step.guidance && step.translatedGuidance && step.translatedGuidance !== step.guidance) {
-          copy.append(original);
-        }
-        copy.append(meta);
-        card.append(icon, copy);
-        stepsList.appendChild(card);
-      });
-      root.appendChild(stepsList);
+      root.appendChild(transitSteps(data.steps || [],bilingual));
 
       if (data.truncated) {
         const truncated = document.createElement('p');
@@ -4328,10 +4431,10 @@
         closeLanguageMenu({ restoreFocus: true });
         return;
       }
+      if (document.getElementById('appOverlay').classList.contains('show')) return closeAppModal();
+      if (document.getElementById('mapPickerOverlay').classList.contains('show')) return closeMapChooser();
+      if (document.getElementById('routePanel').classList.contains('open')) return closeRoutePanel();
       closeResults();
-      closeMapChooser();
-      closeAppModal();
-      closeRoutePanel();
     });
 
     // ── Init ─────────────────────────────────────────────────

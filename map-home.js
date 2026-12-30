@@ -119,7 +119,9 @@ const guideHome = (() => {
     el('liveShortcut').querySelector('small').textContent = t.live;
     syncShortcut();
     el('emergencyShortcut').querySelector('span').textContent = t.help;
-    el('placeDirections').querySelector('span').textContent = t.go;
+    document.querySelectorAll('[data-mode-label]').forEach(button => {
+      button.textContent = button.dataset.modeLabel === 'walk' ? i18n[next].walkRouteTitle : i18n[next].transitRouteTitle;
+    });
     ['dismissPlace','closeDrawer'].forEach(id => el(id).setAttribute('aria-label',t.close));
     ['zoomIn','zoomOut'].forEach((id,i) => el(id).setAttribute('aria-label',t.zoom[i]));
     weather(wx?.temp,wx?.emoji);
@@ -267,10 +269,15 @@ const guideHome = (() => {
     el('zoomIn').onclick = () => map?.setZoom(map.getZoom()+1);
     el('zoomOut').onclick = () => map?.setZoom(map.getZoom()-1);
     el('dismissPlace').onclick = dismiss;
-    el('placeDirections').onclick = () => {
-      if (selected) walkGuide.open({nameKo:selected.nameKo,displayName:selected.nameEn || selected.nameKo,
-        lat:selected.mapy/1e7,lng:selected.mapx/1e7,kakaoId:selected.kakaoId,hantName:selected.hantName});
-    };
+    function routeToSelection(mode) {
+      if (!selected) return;
+      loadInternalRoute(mode,nationwide.routeGps(),{
+        nameKo:selected.nameKo,displayName:selected.nameEn || selected.nameKo,
+        lat:selected.mapy/1e7,lng:selected.mapx/1e7,kakaoId:selected.kakaoId,hantName:selected.hantName
+      });
+    }
+    el('placeDirections').onclick = () => routeToSelection('walk');
+    el('placeTransit').onclick = () => routeToSelection('traffic');
     document.querySelectorAll('[data-category]').forEach(button => button.onclick = () => {
       const type = button.dataset.category;
       searchNearby(type);
