@@ -22,9 +22,9 @@ const ALLOWED_ORIGINS = [
   'https://speedgang3612.github.io',
 ];
 
-const KAKAO_CATEGORY_CODES = new Set(['AD5', 'CS2', 'HP8', 'PM9', 'AT4']);
+const KAKAO_CATEGORY_CODES = new Set(['AD5', 'CS2', 'HP8', 'PM9', 'AT4', 'SW8', 'FD6', 'CE7']);
 const NAVER_SORT_OPTIONS = new Set(['random', 'comment']);
-const DEEPL_TARGET_LANGUAGES = new Set(['EN', 'JA', 'ZH-HANS', 'ZH-HANT']);
+const DEEPL_TARGET_LANGUAGES = new Set(['EN', 'JA', 'ZH-HANS', 'ZH-HANT', 'KO']);
 const MAX_TRANSLATION_ITEMS = 24;
 const MAX_TRANSLATION_ITEM_LENGTH = 200;
 const MAX_TRANSLATION_TOTAL_LENGTH = 3000;
@@ -174,64 +174,58 @@ async function handleNaverSearch(url, env, origin) {
   return jsonResponse(data, res.status, origin);
 }
 
-async function handleKakaoCategory(url, env, origin) {
-  const code = (url.searchParams.get('code') || '').trim().toUpperCase();
-  const x = Number(url.searchParams.get('x'));
-  const y = Number(url.searchParams.get('y'));
-  const radius = Number(url.searchParams.get('radius') || '2000');
-  const size = Number(url.searchParams.get('size') || '15');
-
-  if (!code || !Number.isFinite(x) || !Number.isFinite(y)) {
-    return errorResponse('Missing required parameters (code, x, y)', 400, origin);
-  }
-  if (!KAKAO_CATEGORY_CODES.has(code)) return errorResponse('Unsupported category code', 400, origin);
-  if (x < -180 || x > 180 || y < -90 || y > 90) return errorResponse('Invalid coordinates', 400, origin);
-  if (!Number.isInteger(radius) || radius < 1 || radius > 5000) {
-    return errorResponse('"radius" must be an integer between 1 and 5000', 400, origin);
-  }
-  if (!Number.isInteger(size) || size < 1 || size > 15) {
-    return errorResponse('"size" must be an integer between 1 and 15', 400, origin);
-  }
-
-  const target = `https://dapi.kakao.com/v2/local/search/category.json` +
-    `?category_group_code=${code}&x=${x}&y=${y}&radius=${radius}&sort=distance&size=${size}`;
-
-  const res = await fetch(target, {
-    headers: { Authorization: `KakaoAK ${env.KAKAO_REST_KEY}` },
-  });
-
-  const data = await res.json();
-  return jsonResponse(data, res.status, origin);
+function handleKakaoCategory(url, env, origin) {
+  return searchPlaces(url.searchParams, env, origin, 'category');
 }
 
-async function handleKakaoKeyword(url, env, origin) {
-  const query = (url.searchParams.get('query') || '').trim();
-  const x = Number(url.searchParams.get('x'));
-  const y = Number(url.searchParams.get('y'));
-  const radius = Number(url.searchParams.get('radius') || '2000');
-  const size = Number(url.searchParams.get('size') || '15');
+function handleKakaoKeyword(url, env, origin) {
+  return searchPlaces(url.searchParams, env, origin, 'keyword');
+}
 
-  if (!query || !Number.isFinite(x) || !Number.isFinite(y)) {
-    return errorResponse('Missing required parameters (query, x, y)', 400, origin);
+async function searchPlaces(input, env, origin, kind) {
+  const params = new URLSearchParams();
+  const scope = input.get('scope') || 'nearby';
+  const size = Number(input.get('size') || '15');
+  if (!Number.isInteger(size) || size < 1 || size > 15) return errorResponse('Invalid size', 400, origin);
+  params.set('size', size);
+  if (kind === 'category') {
+    const code = (input.get('code') || '').trim().toUpperCase();
+    if (!KAKAO_CATEGORY_CODES.has(code)) return errorResponse('Unsupported category code', 400, origin);
+    params.set('category_group_code', code);
+  } else {
+    const query = (input.get('query') || '').trim();
+    if (!query || query.length > 100) return errorResponse('Invalid query', 400, origin);
+    params.set('query', query);
   }
-  if (query.length > 100) return errorResponse('"query" must be 100 characters or fewer', 400, origin);
-  if (x < -180 || x > 180 || y < -90 || y > 90) return errorResponse('Invalid coordinates', 400, origin);
-  if (!Number.isInteger(radius) || radius < 1 || radius > 5000) {
-    return errorResponse('"radius" must be an integer between 1 and 5000', 400, origin);
-  }
-  if (!Number.isInteger(size) || size < 1 || size > 15) {
-    return errorResponse('"size" must be an integer between 1 and 15', 400, origin);
-  }
-
-  const target = `https://dapi.kakao.com/v2/local/search/keyword.json` +
-    `?query=${encodeURIComponent(query)}&x=${x}&y=${y}&radius=${radius}&sort=distance&size=${size}`;
-
-  const res = await fetch(target, {
+  if (scope === 'national' && kind === 'keyword') {
+    params.set('sort', 'accuracy');
+  } else if (scope === 'nearby' || scope === 'area') {
+    const x = Number(input.get('x')), y = Number(input.get('y'));
+    if (!isKoreanCoordinate(x,y)) return errorResponse('Invalid coordinates', 400, origin);
+    params.set('x', x);
+    params.set('y', y);
+    params.set('sort', 'distance');
+    if (scope === 'area') {
+      const rect = (input.get('rect') || '').split(',').map(Number);
+      const [w,s,e,n] = rect;
+      if (rect.length !== 4 || !isKoreanCoordinate(w,s) || !isKoreanCoordinate(e,n) ||
+          !(w < e && s < n && w <= x && x <= e && s <= y && y <= n)) {
+        return errorResponse('Invalid map area', 400, origin);
+      }
+      params.set('rect', rect.join(','));
+    } else {
+      const radius = Number(input.get('radius') || '2000');
+      if (!Number.isInteger(radius) || radius < 1 || radius > 20000) {
+        return errorResponse('Invalid radius', 400, origin);
+      }
+      params.set('radius', radius);
+    }
+  } else return errorResponse('Invalid search scope', 400, origin);
+  if (!env.KAKAO_REST_KEY) return errorResponse('Kakao service unavailable', 503, origin);
+  const response = await fetch(`https://dapi.kakao.com/v2/local/search/${kind}.json?${params}`, {
     headers: { Authorization: `KakaoAK ${env.KAKAO_REST_KEY}` },
   });
-
-  const data = await res.json();
-  return jsonResponse(data, res.status, origin);
+  return jsonResponse(await response.json(), response.status, origin);
 }
 
 async function handleKakaoRoute(url, env, origin) {
@@ -493,6 +487,9 @@ async function handleDeepL(request, env, origin) {
     return errorResponse('Unsupported target language', 400, origin);
   }
 
+  if (target_lang === 'KO' && (text.length !== 1 || text[0].length > 100)) {
+    return errorResponse('Only a single search query can be translated to Korean', 400, origin);
+  }
   const res = await fetch('https://api-free.deepl.com/v2/translate', {
     method: 'POST',
     headers: {

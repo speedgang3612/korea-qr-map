@@ -20,16 +20,10 @@ const guideHome = (() => {
     arrow:'<path d="m3 10 18-7-7 18-3-8Z"/>'
   };
   const svg = key => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[key]+'</svg>';
-  const landmarks = [
-    ['Myeongdong Cathedral','명동대성당','74 Myeongdong-gil',37.56318,126.98738,'sights','10327558'],
-    ['Myeongdong Station','명동역','Toegye-ro · Line 4',37.56099,126.98632,'transit'],
-    ['Myeongdong Theater','명동예술극장','35 Myeongdong-gil',37.56361,126.98422,'sights'],
-    ['Euljiro 1-ga Station','을지로입구역','Eulji-ro · Line 2',37.56602,126.98264,'transit'],
-    ['Deoksugung Palace','덕수궁','99 Sejong-daero',37.5658,126.9751,'sights']
-  ].map(([nameEn,nameKo,addrEn,lat,lng,icon,kakaoId]) => ({nameEn,nameKo,addrEn,mapx:Math.round(lng*1e7),mapy:Math.round(lat*1e7),icon,kakaoId}));
-  const home = {lat:37.5631,lng:126.9855};
+  const home = {lat:35.85,lng:127.8};
+  let exploring = false;
   let map, markers = [], me, selected, lang = 'EN', wx = null, mapFailed = false, drawerTrigger, tileTimer;
-  let places = landmarks;
+  let places = [];
   const copy = () => words[lang];
   const point = item => new naver.maps.LatLng(item.mapy / 1e7, item.mapx / 1e7);
   let pinLabel;
@@ -46,19 +40,49 @@ const guideHome = (() => {
       icon:{content:label.outerHTML, anchor:new naver.maps.Point(-18,routeEnd ? 12 : 35)}
     });
   }
-  function center(lat,lng) { if (map) map.setCenter(new naver.maps.LatLng(lat,lng)); }
+  function mapPoint() {
+    const p = map?.getCenter();
+    return p ? {lat:p.lat(),lng:p.lng()} : null;
+  }
+  function explore() {
+    exploring = true;
+    el('searchArea').hidden = false;
+    syncShortcut();
+  }
+  function syncShortcut() {
+    const nearby = exploring || !el('regionalSpots').hidden;
+    el('seoulShortcutText').hidden = nearby;
+    el('regionalShortcutText').hidden = !nearby;
+    el('regionalShortcutText').textContent = regionalCopy[currentLang].title;
+  }
+  function center(lat,lng,zoom = 16) {
+    if (!map) return;
+    if (map.getZoom() !== zoom) map.setZoom(zoom);
+    map.setCenter(new naver.maps.LatLng(lat,lng));
+  }
+  function useLocation() {
+    exploring = false;
+    el('searchArea').hidden = true;
+    syncShortcut();
+    center(userLat,userLng);
+  }
   function searchOrigin() {
-    if (locationReady) return {lat:userLat,lng:userLng};
-    const at = map?.getCenter();
-    return at ? {lat:at.lat(),lng:at.lng()} : home;
+    if (exploring && map && map.getZoom() >= 10) return mapPoint();
+    return exploring ? null : nationwide.gps();
   }
   function pickSightOrigin(active, origin) {
     el('sightPicker').hidden = el('sightCrosshair').hidden = !active;
     el('explorer').classList.toggle('picking-sight', active);
+    showMarkers(!active && !walkGuide.active());
     if (active) {
       if (origin) center(origin.lat,origin.lng);
+      else if (map.getZoom() < 10 && nationwide.gps()) center(userLat,userLng);
       el('sightPickConfirm').focus({preventScroll:true});
     }
+  }
+  function clearLocation() {
+    me?.setMap(null);
+    me = null;
   }
   function position(lat,lng,recenter) {
     if (!map) return;
@@ -76,7 +100,7 @@ const guideHome = (() => {
       }
     });
     else me.setPosition(at);
-    if (recenter) center(lat,lng);
+    if (recenter && !walkGuide.active() && !exploring && !selected && el('sightPicker').hidden) center(lat,lng);
   }
   function weather(temp,emoji) {
     wx = temp == null ? null : {temp,emoji};
@@ -93,6 +117,7 @@ const guideHome = (() => {
     el('drawerTitle').textContent = t.menu;
     document.querySelectorAll('.map-chips span').forEach((node,i) => node.textContent = t.chips[i]);
     el('liveShortcut').querySelector('small').textContent = t.live;
+    syncShortcut();
     el('emergencyShortcut').querySelector('span').textContent = t.help;
     el('placeDirections').querySelector('span').textContent = t.go;
     ['dismissPlace','closeDrawer'].forEach(id => el(id).setAttribute('aria-label',t.close));
@@ -136,9 +161,12 @@ const guideHome = (() => {
     el('placeCard').hidden = false;
     el('guideUtilities').hidden = true;
   }
+  function showMarkers(visible) {
+    markers.forEach(marker => marker.setMap(visible ? map : null));
+  }
   function draw() {
     if (!map) return;
-    markers.forEach(marker => marker.setMap(null));
+    showMarkers(false);
     markers = places.filter(p => Number(p.mapx) && Number(p.mapy)).map(item => {
       const icon = item.icon || 'locate';
       const marker = new naver.maps.Marker({map,position:point(item),title:item.nameEn || item.nameKo,icon:{
@@ -154,6 +182,7 @@ const guideHome = (() => {
   function selectResult(item) {
     closeResults();
     if (!places.includes(item)) { places = [item]; draw(); }
+    explore();
     center(item.mapy/1e7,item.mapx/1e7);
     showCard(item);
     el('placeDirections').focus({preventScroll:true});
@@ -167,9 +196,21 @@ const guideHome = (() => {
     if (mapFailed) return;
     try {
       const maps = naver.maps;
-      map = new maps.Map('exploreMap',{center:new maps.LatLng(home.lat,home.lng),zoom:16,zoomControl:false});
+      map = new maps.Map('exploreMap',{center:new maps.LatLng(home.lat,home.lng),zoom:6,zoomControl:false});
+      map.fitBounds(new maps.LatLngBounds(
+        new maps.LatLng(33.05,125.0), new maps.LatLng(38.7,130.9)
+      ), {top:18,right:8,bottom:22,left:8});
+      maps.Event.addListener(map,'zoom_changed',() => {
+        if (!locationReady && map.getZoom() >= 10 && el('sightPicker').hidden && !walkGuide.active()) explore();
+      });
+      maps.Event.addListener(map,'dragend',() => {
+        if (el('sightPicker').hidden && !walkGuide.active()) explore();
+      });
       maps.Event.addListener(map,'click',event => {
-        if (!el('sightPicker').hidden && event.coord) map.setCenter(event.coord);
+        if (!el('sightPicker').hidden && event.coord) {
+          if (map.getZoom() < 10) map.setZoom(13);
+          map.setCenter(event.coord);
+        }
       });
       new ResizeObserver(([entry]) => {
         const {width,height} = entry.contentRect;
@@ -184,19 +225,12 @@ const guideHome = (() => {
       });
       tileTimer = setTimeout(() => { el('mapMessage').textContent = copy().unavailable; el('mapMessage').hidden = false; },20000);
       draw();
-      if (locationReady) position(userLat,userLng,!selected);
+      if (nationwide.gps()) position(userLat,userLng,!selected && !walkGuide.active());
       if (selected) {
         center(selected.mapy/1e7,selected.mapx/1e7);
         showPinLabel(selected.hantName,selected.mapx/1e7,selected.mapy/1e7);
       }
     } catch { failed(); }
-  }
-  function showMatches(items,icon,title) {
-    openPanel({label:title,icon});
-    lastItems = items;
-    if (!items.length) { showEmpty(); return; }
-    const origin = searchOrigin();
-    renderResults(items.map(item => ({...item,dist:haversine(origin.lat,origin.lng,item.mapy/1e7,item.mapx/1e7)})).sort((a,b) => a.dist-b.dist));
   }
   function start() {
     document.querySelectorAll('[data-icon]').forEach(node => node.insertAdjacentHTML('afterbegin',svg(node.dataset.icon)));
@@ -210,10 +244,23 @@ const guideHome = (() => {
       if (event.shiftKey && document.activeElement === first) {event.preventDefault(); last.focus();}
       if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
     });
-    el('liveShortcut').onclick = () => openDrawer(el('regionalSpots').hidden ? 'liveSpotsScroll' : 'regionalSpots');
-    el('weatherShortcut').onclick = () => openDrawer('weatherBar');
+    el('liveShortcut').onclick = () => {
+      if (exploring || !el('regionalSpots').hidden) searchNearby('sights');
+      else openDrawer('liveSpotsScroll');
+    };
+    el('weatherShortcut').onclick = () => openDrawer(locationReady ? 'weatherBar' : 'locationBar');
     el('emergencyShortcut').onclick = () => openDrawer('emergencyContacts');
-    el('locate').onclick = () => { if (locationReady) center(userLat,userLng); else { openDrawer('locationBar'); initLocation(); } };
+    el('locate').onclick = () => {
+      dismiss();
+      if (nationwide.gps()) useLocation();
+      else {
+        exploring = false;
+        el('searchArea').hidden = true;
+        syncShortcut();
+        openDrawer('locationBar');
+        initLocation();
+      }
+    };
     el('zoomIn').onclick = () => map?.setZoom(map.getZoom()+1);
     el('zoomOut').onclick = () => map?.setZoom(map.getZoom()-1);
     el('dismissPlace').onclick = dismiss;
@@ -230,18 +277,9 @@ const guideHome = (() => {
       const q = el('placeQuery').value.trim();
       if (!q) return;
       el('placeQuery').blur();
-      const local = landmarks.filter(p => [p.nameKo,p.nameEn].some(n=>n.toLowerCase().includes(q.toLowerCase())));
-      if (local.length) { showMatches(local,'⌕',q); return; }
-      openPanel({label:q,icon:'⌕'});
-      showLoading();
-      const token = resultsVersion;
-      try {
-        const origin = searchOrigin();
-        const docs = await kakaoKeywordSearch(q,origin.lat,origin.lng,5000);
-        if (token !== resultsVersion) return;
-        showMatches(docs.map(d => ({nameKo:d.place_name,addrKo:d.road_address_name || d.address_name,mapx:Math.round(d.x*1e7),mapy:Math.round(d.y*1e7),kakaoId:d.id})),'⌕',q);
-      } catch (e) { if (token === resultsVersion) showError(e.message); }
+      nationwide.search(q);
     };
+    nationwide.setup();
     window.navermap_authFailure = failed;
     const sdk = document.createElement('script');
     sdk.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=h6lriwqixr&language='+({EN:'en',JA:'ja','ZH-HANS':'zh','ZH-HANT':'zh'}[lang]);
@@ -254,7 +292,7 @@ const guideHome = (() => {
     dismiss();
     draw();
   }
-  return {start,language,copy,weather,openDrawer,closeDrawer,searchOrigin,position,center,selectResult,results,showPinLabel,pickSightOrigin,
+  return {start,language,copy,weather,syncShortcut,showMarkers,clearLocation,openDrawer,closeDrawer,searchOrigin,position,center,mapPoint,explore,useLocation,selectResult,results,showPinLabel,pickSightOrigin,
     walkingMap:() => mapFailed ? null : map,
     restoreCard:() => selected ? showCard(selected) : dismiss()};
 })();

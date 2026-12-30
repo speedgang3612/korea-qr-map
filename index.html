@@ -2315,7 +2315,7 @@
       .route-panel.open { transform: translateX(-50%); }
     }
   </style>
-  <link rel="stylesheet" href="map-home.css?v=sight-point-1">
+  <link rel="stylesheet" href="map-home.css?v=national-1">
 </head>
 
 <body>
@@ -2348,9 +2348,10 @@
       <nav class="map-chips" aria-label="Explore nearby places">
         <button data-category="restaurant" data-icon="food"><span>Food</span></button>
         <button data-category="cafe" data-icon="cafe"><span>Cafe</span></button>
-        <button data-category="subway" data-icon="transit"><span>Transit</span></button>
+        <button data-category="transit" data-icon="transit"><span>Transit</span></button>
         <button data-category="sights" data-icon="sights"><span>Sights</span></button>
       </nav>
+      <button type="button" id="searchArea" hidden></button>
       <div id="mapMessage" role="status" hidden></div>
       <div class="zoom-controls">
         <button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button>
@@ -2360,13 +2361,14 @@
       <section id="sightPicker" hidden>
         <p id="sightPickHint"></p>
         <button type="button" id="sightPickConfirm"></button>
+        <button type="button" id="pickGps"></button>
         <button type="button" id="sightPickCancel"></button>
       </section>
       <section id="walkCard" aria-label="Walking directions" hidden>
         <div class="walk-heading"><div><small id="walkOrigin"></small><h2 id="walkTitle"></h2></div><button class="icon-button" id="walkClose" type="button">×</button></div>
         <strong id="walkMetric"></strong><p id="walkInstruction" role="status"></p><p id="walkNext"></p>
         <p id="walkEntranceNote" hidden></p>
-        <div class="walk-actions"><button id="walkAction" type="button"></button><button id="walkLocate" type="button" hidden></button><button id="walkOptions" type="button"></button></div>
+        <div class="walk-actions"><button id="walkAction" type="button"></button><button id="walkLocate" type="button" hidden></button><button id="walkChange" type="button"></button><button id="walkOptions" type="button"></button></div>
         <small id="walkCredit"></small>
       </section>
       <section id="placeCard" aria-live="polite" hidden>
@@ -2506,11 +2508,11 @@
       </div>
     </div>
 
-    <section class="spots-section" aria-label="Popular tourist spots">
+    <section id="seoulSuggestions" class="spots-section" aria-label="Popular tourist spots">
       <div class="spots-scroll" id="spotsScroll"></div>
     </section>
 
-    <footer class="footer">Data via Seoul, Naver &amp; Kakao · Translated by DeepL</footer>
+    <footer class="footer">Data via Seoul, Naver, Kakao &amp; <a href="https://www.data.go.kr/data/15067528/fileData.do" target="_blank" rel="noopener">MOLIT TAGO</a>, <a href="https://www.data.go.kr/data/15106249/fileData.do" target="_blank" rel="noopener">TS-BIS</a> · Translated by DeepL</footer>
     <div class="contact-section">
       <span class="contact-brand">Operated by SG Next</span>
       <span class="contact-label">Korea local guide service for travelers</span>
@@ -2621,57 +2623,24 @@
     </div>
   </div>
 
-  <script src="map-home.js?v=sight-point-1"></script>
-  <script src="walking.js"></script>
+  <script src="nationwide.js?v=national-1"></script>
+  <script src="map-home.js?v=national-1"></script>
+  <script src="walking.js?v=national-1"></script>
   <script>
     // ── Config ──────────────────────────────────────────────
     // API 키는 Worker 서버사이드에서 관리됨 (보안)
     const WORKER_BASE = 'https://korea-guide-api.speedgang3612.workers.dev';
 
     const CATS = {
-      sights: { query:'관광명소', icon:'◈', kakaoCategories:[{code:'AT4',max:6}], kakaoRadius:5000 },
-      subway: { query: '지하철역', label: 'Subway Stations', icon: '🚇' },
-      bus: { query: '버스정류장', label: 'Bus Stops', icon: '🚌' },
-      accommodation: {
-        query: '호텔',
-        kakao: true,
-        kakaoCategories: [
-          { code: 'AD5', label: 'Lodging', max: 12 },
-        ],
-        kakaoRadiusPrimary: 2000,
-        kakaoRadiusFallback: 5000,
-        label: 'Accommodation', icon: '🏨'
-      },
-      restaurant: { query:'음식점', label:'Restaurants', icon:'🍜', kakaoKeyword:'음식점' },
-      cafe: { query:'카페', label:'Cafe', icon:'☕', kakaoKeyword:'카페' },
-      convenience: {
-        query: '편의점',
-        kakao: true,
-        kakaoCategories: [
-          { code: 'CS2', label: 'Convenience', max: 12 },
-        ],
-        kakaoRadiusPrimary: 2000,
-        kakaoRadiusFallback: 5000,
-        label: 'Convenience Stores', icon: '🏪'
-      },
-      hospital: {
-        query: '병원',
-        kakao: true,
-        kakaoCategories: [
-          { code: 'PM9', label: 'Pharmacy', max: 5 },
-          { code: 'HP8', label: 'Hospital', max: 7 },
-        ],
-        kakaoRadius: 5000,
-        label: 'Medical / Pharmacy', icon: '⚕️'
-      },
-      exchange: {
-        query: '환전소',
-        kakao: true,
-        kakaoKeyword: '환전',
-        kakaoRadiusPrimary: 2000,
-        kakaoRadiusFallback: 5000,
-        label: 'Currency Exchange', icon: '💱'
-      },
+      sights: {query:'관광명소', icon:'◈', code:'AT4'},
+      subway: {query:'지하철역', icon:'🚇', code:'SW8'},
+      bus: {query:'버스정류장', icon:'🚌'},
+      accommodation: {query:'호텔', icon:'🏨', code:'AD5'},
+      restaurant: {query:'음식점', icon:'🍜', code:'FD6'},
+      cafe: {query:'카페', icon:'☕', code:'CE7'},
+      convenience: {query:'편의점', icon:'🏪', code:'CS2'},
+      hospital: {query:'병원', icon:'⚕️'},
+      exchange: {query:'환전소', icon:'💱'},
     };
 
     const SPOTS = [
@@ -2931,8 +2900,6 @@
     let userLat = null, userLng = null, locationReady = false, userDistrict = '', currentLang = 'EN';
     let lastItems = [];   // 재번역용 한국어 원본 보관
     const addrCache = {}; // 언어별 위치 주소 캐시 { EN: '..', JA: '..', 'ZH-HANS': '..' }
-    let busStopsData = null; // 서울시 버스정류장 JSON 캐시
-    let subwayStationsData = null; // 서울시 지하철역 JSON 캐시
     let currentLiveArea = null;
     let regionalSearch = null;
     let lastAreaFix = null;
@@ -3004,10 +2971,6 @@
       if (locationUiState === 'error') {
         const errorCopy = t.locationErrors[lastLocationErrorCode] || t.locationErrors.other;
         setBar('error', errorCopy[0], errorCopy[1]);
-        if (sightsPanelOpen && !manualSightOrigin) {
-          showError(errorCopy.join(' · '));
-          document.getElementById('sightUseGps').hidden = false;
-        }
         retryButton.textContent = t.locationRetry;
         return;
       }
@@ -3018,7 +2981,7 @@
     function setLang(lang) {
       if (!SUPPORTED_LANGS.includes(lang)) lang = 'EN';
       currentLang = lang;
-      syncSightPickerText();
+      nationwide.language();
       guideHome.language(lang);
       document.documentElement.lang = Intl.getCanonicalLocales(lang)[0];
       // i18n 텍스트 교체
@@ -3063,7 +3026,7 @@
       updateRoutePanelText();
       renderSpots();
       renderLiveSpots();
-      if (regionalSearch) loadRegionalSpots(userLat, userLng, regionalSearch.region, true);
+      if (regionalSearch && locationReady) loadRegionalSpots(userLat, userLng, regionalSearch.region, true);
       if (document.getElementById('weatherDetail').dataset.feelsLike) {
         updateWeatherDetail();
         // 날씨 바 지역명도 현재 언어로 갱신
@@ -3079,8 +3042,7 @@
       }
       const routePanelOpen = document.getElementById('routePanel').classList.contains('open');
       if (document.getElementById('rp').classList.contains('open') && !routePanelOpen) {
-        if (sightsPanelOpen) searchNearby('sights');
-        else retranslate();
+        retranslate();
       }
       if (lastCrowdData) renderCrowd(lastCrowdData);
       if (routePanelOpen && lastRouteData) {
@@ -3141,50 +3103,6 @@
 
     function fmtDist(m) { return m < 1000 ? `${m}m` : `${(m / 1000).toFixed(1)}km`; }
 
-    // ── Bus Stops Data (서울시 공공데이터) ─────────────────────
-    async function loadBusStops() {
-      if (busStopsData) return busStopsData;
-      const res = await fetch('data/seoul-bus-stops.json');
-      if (!res.ok) throw new Error(`Bus data load failed (${res.status})`);
-      const d = await res.json();
-      busStopsData = d.stops;
-      return busStopsData;
-    }
-
-    // ── Subway Stations Data (서울시 공공데이터) ──────────────────
-    const LINE_NAME_EN = {
-      '1호선': 'Line 1', '2호선': 'Line 2', '3호선': 'Line 3',
-      '4호선': 'Line 4', '5호선': 'Line 5', '6호선': 'Line 6',
-      '7호선': 'Line 7', '8호선': 'Line 8', '9호선': 'Line 9',
-      '9호선(연장)': 'Line 9', '7호선(인천)': 'Line 7',
-      '경부선': 'Gyeongbu Line', '경인선': 'Gyeongin Line',
-      '경원선': 'Gyeongwon Line', '경의중앙선': 'Gyeongui-Jungang Line',
-      '중앙선': 'Jungang Line', '경춘선': 'Gyeongchun Line',
-      '분당선': 'Bundang Line', '수인선': 'Suin Line',
-      '신분당선': 'Shinbundang Line', '신분당선(연장)': 'Shinbundang Line',
-      '신분당선(연장2)': 'Shinbundang Line',
-      '공항철도1호선': 'Airport Express (AREX)',
-      '과천선': 'Gwacheon Line', '안산선': 'Ansan Line',
-      '일산선': 'Ilsan Line', '장항선': 'Janghang Line',
-      '경강선': 'Gyeonggang Line',
-      '우이신설선': 'Ui-Sinseol Line', '신림선': 'Sillim Line',
-      '김포골드라인': 'Gimpo Gold Line', '서해선': 'Seohae Line',
-      '에버라인선': 'Everline', '의정부선': 'Uijeongbu Line',
-      '인천1호선': 'Incheon Line 1', '인천2호선': 'Incheon Line 2',
-      '진접선': 'Jinjeop Line', '별내선': 'Byeollae Line',
-      '수도권 광역급행철도': 'GTX-A',
-    };
-    function lineNameEn(ko) { return LINE_NAME_EN[ko] || ko; }
-
-    async function loadSubwayStations() {
-      if (subwayStationsData) return subwayStationsData;
-      const res = await fetch('data/seoul-subway-stations.json');
-      if (!res.ok) throw new Error(`Subway data load failed (${res.status})`);
-      const d = await res.json();
-      subwayStationsData = d.stations;
-      return subwayStationsData;
-    }
-
     // ── Naver Local Search ───────────────────────────────────
     async function naverSearch(query, display = 10) {
       const res = await fetch(
@@ -3201,16 +3119,6 @@
         `${WORKER_BASE}/api/kakao-category?code=${categoryCode}&x=${lng}&y=${lat}&radius=${radius}&size=${size}`
       );
       if (!res.ok) throw new Error(`Kakao API ${res.status}`);
-      const d = await res.json();
-      return d.documents || [];
-    }
-
-    // ── Kakao Local Keyword Search ──────────────────────
-    async function kakaoKeywordSearch(query, lat, lng, radius, size = 15) {
-      const res = await fetch(
-        `${WORKER_BASE}/api/kakao-keyword?query=${encodeURIComponent(query)}&x=${lng}&y=${lat}&radius=${radius}&size=${size}`
-      );
-      if (!res.ok) throw new Error(`Kakao Keyword API ${res.status}`);
       const d = await res.json();
       return d.documents || [];
     }
@@ -3239,21 +3147,21 @@
       const gu = admins.find(a => a.adminLevel === 6)?.name || '';
       const city = d.city || '';
       return {
-        address: gu && city ? `${gu}, ${city}` : gu || city || '',
+        address: [...new Set([gu || d.locality,city || d.principalSubdivision].filter(Boolean))].join(', '),
         region: d.countryCode === 'KR' ? d.principalSubdivisionCode : ''
       };
     }
 
     // ── DeepL Translation ────────────────────────────────────
-    async function deepLTranslate(texts, signal) {
+    async function deepLTranslate(texts, signal, target_lang = currentLang) {
       if (!texts.length) return [];
       const res = await fetch(`${WORKER_BASE}/api/deepl`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({ text: texts, target_lang: currentLang }),
-        signal
+        body: JSON.stringify({ text: texts, target_lang }),
+        signal:signal || AbortSignal.timeout(8000)
       });
       if (!res.ok) throw new Error(`DeepL API ${res.status}`);
       const d = await res.json();
@@ -3262,46 +3170,14 @@
 
     // ── Results Panel ────────────────────────────────────────
     let resultsVersion = 0;
-    let sightsPanelOpen = false;
-    let manualSightOrigin = null;
     const sightPickCopy = {
       EN: {choose:'Choose on map', hint:'Tap the map or move it to place the pin at your location.', confirm:'Find sights here', cancel:'Cancel', near:'Near selected point'},
       JA: {choose:'地図で位置を選ぶ', hint:'地図をタップするか動かして、ピンを現在地に合わせてください。', confirm:'ここで周辺を検索', cancel:'キャンセル', near:'選択した地点の周辺'},
       'ZH-HANS': {choose:'在地图上选点', hint:'轻触或移动地图，将标记对准你的位置。', confirm:'搜索这里的景点', cancel:'取消', near:'所选位置附近'},
       'ZH-HANT': {choose:'在地圖上選點', hint:'點選或移動地圖，將圖釘對準你的位置。', confirm:'搜尋這裡的景點', cancel:'取消', near:'所選位置附近'}
     };
-    function syncSightPickerText() {
-      const copy = sightPickCopy[currentLang];
-      document.getElementById('sightPickOpen').textContent = copy.choose;
-      document.getElementById('sightUseGps').textContent = i18n[currentLang].locationCta;
-      document.getElementById('sightPickHint').textContent = copy.hint;
-      document.getElementById('sightPickConfirm').textContent = copy.confirm;
-      document.getElementById('sightPickCancel').textContent = copy.cancel;
-    }
-    document.getElementById('sightPickOpen').onclick = () => {
-      if (!guideHome.walkingMap()) { showError(guideHome.copy().unavailable); return; }
-      closeResults();
-      guideHome.pickSightOrigin(true, manualSightOrigin);
-    };
-    document.getElementById('sightPickConfirm').onclick = () => {
-      const at = guideHome.walkingMap()?.getCenter();
-      if (!at) return;
-      manualSightOrigin = {lat:at.lat(), lng:at.lng()};
-      guideHome.pickSightOrigin(false);
-      searchNearby('sights');
-    };
-    document.getElementById('sightPickCancel').onclick = () => {
-      guideHome.pickSightOrigin(false);
-      searchNearby('sights');
-    };
-    document.getElementById('sightUseGps').onclick = () => {
-      manualSightOrigin = null;
-      if (locationReady) guideHome.center(userLat,userLng);
-      searchNearby('sights', true);
-    };
     function openPanel(cat) {
       ++resultsVersion;
-      sightsPanelOpen = false;
       document.getElementById('sightOriginTools').hidden = true;
       lastItems = [];
       guideHome.closeDrawer();
@@ -3314,7 +3190,6 @@
 
     function closeResults() {
       ++resultsVersion;
-      sightsPanelOpen = false;
       document.getElementById('rp').classList.remove('open');
       document.body.classList.remove('rp-open');
     }
@@ -3380,7 +3255,8 @@
         name.textContent = String(item.nameEn || item.nameKo || '');
         const distance = document.createElement('span');
         distance.className = 'rc-dist';
-        distance.textContent = fmtDist(item.dist);
+        distance.textContent = Number.isFinite(item.dist) ? fmtDist(item.dist) : '';
+        distance.hidden = !Number.isFinite(item.dist);
         top.append(name, distance);
 
         const address = document.createElement('div');
@@ -3479,7 +3355,7 @@
           ? `https://map.kakao.com/link/to/${target.kakaoId}`
           : `https://map.kakao.com/link/to/${name},${target.lat},${target.lng}`;
         return {
-          deep: `kakaomap://route?sp=${userLat},${userLng}&ep=${target.lat},${target.lng}&by=publictransit`,
+          deep: `kakaomap://route?${nationwide.gps() ? 'sp='+userLat+','+userLng+'&' : ''}ep=${target.lat},${target.lng}&by=publictransit`,
           web,
         };
       }
@@ -3490,35 +3366,11 @@
 
     function kakaoWebRouteUrl(mode, target, startLat, startLng) {
       const routeMode = mode === 'traffic' ? 'traffic' : 'walk';
-      const startName = encodeURIComponent('Current location');
+      const startName = encodeURIComponent(target.origin?.gps ? guideHome.copy().gps : nationwide.copy().fromPoint);
       const destinationName = encodeURIComponent(target.nameKo || target.displayName || 'Destination');
       return `https://map.kakao.com/link/by/${routeMode}/` +
         `${startName},${startLat},${startLng}/` +
         `${destinationName},${target.lat},${target.lng}`;
-    }
-
-    function openKakaoWebRoute(mode) {
-      const t = i18n[currentLang];
-      const startLat = Number(userLat);
-      const startLng = Number(userLng);
-      const targetLat = Number(currentMapTarget?.lat);
-      const targetLng = Number(currentMapTarget?.lng);
-
-      if (!locationReady || !Number.isFinite(startLat) || !Number.isFinite(startLng)) {
-        showToast(t.routeLocationRequired);
-        return;
-      }
-      if (!Number.isFinite(targetLat) || !Number.isFinite(targetLng) ||
-          (targetLat === 0 && targetLng === 0) ||
-          targetLat < -90 || targetLat > 90 || targetLng < -180 || targetLng > 180) {
-        showToast(t.routeUnavailable);
-        return;
-      }
-
-      const routeUrl = kakaoWebRouteUrl(mode, currentMapTarget, startLat, startLng);
-
-      window.open(routeUrl, '_blank', 'noopener,noreferrer');
-      closeMapChooser();
     }
 
     function updateRoutePanelText() {
@@ -3539,6 +3391,8 @@
     }
 
     function closeRoutePanel() {
+      ++routeRequestToken;
+      ++routeRenderToken;
       document.getElementById('routePanel').classList.remove('open');
       document.getElementById('routePanel').setAttribute('aria-hidden', 'true');
     }
@@ -3555,7 +3409,7 @@
       document.getElementById('routePanelBody').replaceChildren(state);
     }
 
-    async function loadInternalRoute(mode) {
+    async function loadInternalRoute(mode, origin = nationwide.gps(), destination = currentMapTarget) {
       if (mode === 'walk' && currentMapTarget) {
         const target = { ...currentMapTarget };
         closeMapChooser();
@@ -3564,16 +3418,16 @@
         return;
       }
       const t = i18n[currentLang];
-      const startLat = Number(userLat);
-      const startLng = Number(userLng);
-      const target = currentMapTarget;
+      const target = destination;
       const targetLat = Number(target?.lat);
       const targetLng = Number(target?.lng);
-
-      if (!locationReady || !Number.isFinite(startLat) || !Number.isFinite(startLng)) {
-        showToast(t.routeLocationRequired);
+      if (!origin && target) {
+        closeMapChooser();
+        nationwide.pick(true, p => loadInternalRoute(mode,p,target), () => guideHome.restoreCard(),
+          guideHome.searchOrigin() || target);
         return;
       }
+      const startLat = origin?.lat, startLng = origin?.lng;
       if (!target || !Number.isFinite(targetLat) || !Number.isFinite(targetLng) ||
           (targetLat === 0 && targetLng === 0)) {
         showToast(t.routeUnavailable);
@@ -3581,10 +3435,11 @@
       }
 
       const routeMode = mode === 'traffic' ? 'traffic' : 'walk';
+      ++routeRenderToken;
       const requestToken = ++routeRequestToken;
       lastRouteData = null;
       lastRouteMode = routeMode;
-      lastRouteTarget = { ...target };
+      lastRouteTarget = { ...target, origin };
       closeMapChooser();
       openRoutePanel();
       showRouteLoading();
@@ -3599,7 +3454,7 @@
       });
 
       try {
-        const response = await fetch(`${WORKER_BASE}/api/kakao-route?${params}`);
+        const response = await fetch(`${WORKER_BASE}/api/kakao-route?${params}`,{signal:AbortSignal.timeout(22000)});
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || `Route API ${response.status}`);
         if (requestToken !== routeRequestToken) return;
@@ -3653,7 +3508,7 @@
       modePill.textContent = mode === 'traffic'
         ? `🚌 ${t.transitRouteTitle}`
         : `🚶 ${t.walkRouteTitle}`;
-      hero.append(kicker, title, modePill);
+      hero.append(kicker, title, modePill, changeStartButton(mode,target));
 
       const metrics = document.createElement('div');
       metrics.className = 'route-metrics';
@@ -3723,7 +3578,7 @@
       actions.className = 'route-actions';
       const kakaoLink = document.createElement('a');
       kakaoLink.className = 'route-action';
-      kakaoLink.href = data.fallbackUrl || kakaoWebRouteUrl(mode, target, Number(userLat), Number(userLng));
+      kakaoLink.href = data.fallbackUrl || kakaoWebRouteUrl(mode, target, target.origin.lat, target.origin.lng);
       kakaoLink.target = '_blank';
       kakaoLink.rel = 'noopener noreferrer';
       kakaoLink.textContent = t.routeOpenKakao;
@@ -3757,6 +3612,18 @@
       return '🚶';
     }
 
+    function changeStartButton(mode,target) {
+      const button = document.createElement('button');
+      button.className = 'view-on-map';
+      button.type = 'button';
+      button.textContent = nationwide.copy().change;
+      button.onclick = () => {
+        closeRoutePanel();
+        nationwide.pick(true, point=>loadInternalRoute(mode,point,target),openRoutePanel,target.origin);
+      };
+      return button;
+    }
+
     function showRouteError(mode, target) {
       const t = i18n[currentLang];
       const body = document.getElementById('routePanelBody');
@@ -3775,14 +3642,14 @@
       retry.className = 'route-action';
       retry.type = 'button';
       retry.textContent = t.routeRetry;
-      retry.addEventListener('click', () => loadInternalRoute(mode));
+      retry.addEventListener('click', () => loadInternalRoute(mode,target.origin,target));
       const fallback = document.createElement('a');
       fallback.className = 'route-action secondary';
-      fallback.href = kakaoWebRouteUrl(mode, target, Number(userLat), Number(userLng));
+      fallback.href = kakaoWebRouteUrl(mode, target, target.origin.lat, target.origin.lng);
       fallback.target = '_blank';
       fallback.rel = 'noopener noreferrer';
       fallback.textContent = t.routeTryWeb;
-      actions.append(retry, fallback);
+      actions.append(retry, fallback, changeStartButton(mode,target));
       state.append(icon, title, message, actions);
       body.replaceChildren(state);
     }
@@ -3846,76 +3713,14 @@
     }
 
     // ── Main Search Flow ─────────────────────────────────────
-    async function searchNearby(type, retryLocation = false) {
-      const picked = type === 'sights' && manualSightOrigin;
-      const { lat, lng } = picked || guideHome.searchOrigin();
-      const cat = CATS[type];
-      const title = type === 'sights' ? regionalCopy[currentLang].title : currentLang === 'EN' ? cat.label :
-        stripHtml(document.getElementById('card-label-' + type).innerHTML.replace(/<br\s*\/?>/gi, ' '));
-      openPanel({ icon: cat.icon, label: title });
-      sightsPanelOpen = type === 'sights';
-      if (sightsPanelOpen) {
-        document.getElementById('sightOriginTools').hidden = false;
-        document.getElementById('sightUseGps').hidden = !picked && locationUiState !== 'error';
-      }
-      if (sightsPanelOpen && !locationReady && !picked) {
-        if (locationUiState === 'error' && !retryLocation) {
-          syncLocationCopy();
-          return;
-        }
-        document.getElementById('rpBody').textContent = i18n[currentLang].locationLoading;
-        initLocation();
-        return;
-      }
-      const token = resultsVersion;
-      const originLabel = picked ? sightPickCopy[currentLang].near : locationReady ? guideHome.copy().gps : guideHome.copy().near;
-      showLoading();
-      try {
-        let items;
-        if (type === 'bus' || type === 'subway') {
-          const bus = type === 'bus';
-          const stops = bus ? await loadBusStops() : await loadSubwayStations();
-          items = stops.map(stop => ({
-            nameKo: bus ? stop.n : stop.n + '역',
-            addrKo: bus ? '정류소 ' + stop.no : stop.line,
-            addrEn: bus ? 'Stop No. ' + stop.no : lineNameEn(stop.line),
-            mapx: Math.round(stop.lng * 1e7), mapy: Math.round(stop.lat * 1e7),
-            dist: haversine(lat, lng, stop.lat, stop.lng), icon: 'transit'
-          })).filter(it => it.dist <= (bus ? 1000 : 5000)).sort((a,b) => a.dist-b.dist).slice(0,bus ? 8 : 12);
-        } else {
-          const fetchPlaces = async radius => {
-            if (cat.kakaoKeyword) return kakaoKeywordSearch(cat.kakaoKeyword, lat, lng, radius);
-            const batches = await Promise.all(cat.kakaoCategories.map(async ({code,max}) =>
-              (await kakaoSearch(code,lat,lng,radius,max)).slice(0,max)));
-            return batches.flat().sort((a,b) => Number(a.distance)-Number(b.distance));
-          };
-          let docs = await fetchPlaces(cat.kakaoRadius || cat.kakaoRadiusPrimary || 2000);
-          if (!docs.length && !cat.kakaoRadius && token === resultsVersion) docs = await fetchPlaces(5000);
-          items = docs.slice(0,12).map(d => ({
-            nameKo:d.place_name, addrKo:d.road_address_name || d.address_name || '',
-            mapx:Math.round(Number(d.x)*1e7), mapy:Math.round(Number(d.y)*1e7),
-            dist:Number(d.distance), kakaoId:d.id, icon:type === 'sights' ? 'sights' : type === 'restaurant' ? 'food' : type === 'cafe' ? 'cafe' : 'locate'
-          }));
-        }
-        if (token !== resultsVersion) return;
-        if (!items.length) { showEmpty(); return; }
-        lastItems = items;
-        const texts = items.flatMap(it => [it.nameKo,it.addrKo]);
-        let translated = [];
-        try { translated = await deepLTranslate(texts); } catch (error) { console.warn('Translation unavailable',error); }
-        if (token !== resultsVersion) return;
-        renderResults(items.map((item,i) => ({...item,nameEn:translated[i*2] || item.nameKo,addrEn:item.addrEn || translated[i*2+1] || item.addrKo,
-          hantName:type === 'sights' && currentLang === 'ZH-HANT' && !/\p{Script=Hangul}/u.test(translated[i*2] || '') ? translated[i*2] : undefined})));
-        document.getElementById('rpCount').textContent = originLabel + ' · ' + items.length;
-      } catch (error) {
-        if (token === resultsVersion) showError(error.message, spotNaverUrl(cat.query));
-      }
+    function searchNearby(type) {
+      return nationwide.nearby(type);
     }
 
     // ── Tourist Spots ─────────────────────────────────────────
-    function spotNaverUrl(query) {
+    function spotNaverUrl(query, origin = guideHome.searchOrigin()) {
       const base = `https://m.map.naver.com/search2/search.nhn?query=${encodeURIComponent(query)}&lang=en`;
-      return userLat ? base + `&lat=${userLat}&lng=${userLng}` : base;
+      return origin ? base + `&lat=${origin.lat}&lng=${origin.lng}` : base;
     }
 
     // ── Seoul real-time crowd ─────────────────────────────────
@@ -3928,19 +3733,20 @@
 
     function setRegionalView(active) {
       document.getElementById('regionalSpots').hidden = !active;
-      document.getElementById('regionalShortcutText').hidden = !active;
-      document.getElementById('seoulShortcutText').hidden = active;
+      guideHome.syncShortcut();
+      document.getElementById('seoulSuggestions').hidden = active;
       document.getElementById('seoulSpotList').hidden = active;
       document.getElementById('crowdCard').hidden = active;
       if (!active) regionalSearch = null;
+      if (active && !regionalSearch) document.getElementById('regionalTitle').textContent = '';
     }
 
     async function loadRegionalSpots(lat, lng, region, force = false) {
-      if (!region || region === 'KR-11' || getRequestedArea()) {
+      if (region === 'KR-11' || getRequestedArea()) {
         setRegionalView(false);
         return;
       }
-      if (!force && regionalSearch?.region === region && haversine(lat, lng, regionalSearch.lat, regionalSearch.lng) < 1000) return;
+      if (!force && regionalSearch && regionalSearch.region === region && haversine(lat, lng, regionalSearch.lat, regionalSearch.lng) < 1000) return;
       const search = regionalSearch = {lat, lng, region};
       const copy = regionalCopy[currentLang];
       const list = document.getElementById('regionalList');
@@ -3980,7 +3786,6 @@
           }
           show(names);
         } catch (error) {
-          if (currentLang === 'ZH-HANT') throw error;
           show(labels);
         } finally {
           clearTimeout(timeout);
@@ -4201,7 +4006,7 @@
       openPanel(cat);
       showLoading();
       const token = resultsVersion;
-      const origin = guideHome.searchOrigin();
+      const origin = guideHome.searchOrigin() || spot;
       try {
         const raw = await naverSearch(spot.fixedQuery, 1);
         if (token !== resultsVersion) return;
@@ -4350,6 +4155,29 @@
       document.getElementById('tapHint').style.display = state === 'success' ? 'block' : 'none';
     }
 
+    function clearLocation(code) {
+      locationReady = false;
+      ++locationGeocodeToken;
+      ++weatherRequest;
+      userLat = userLng = lastAreaFix = regionalSearch = null;
+      userDistrict = '';
+      guideHome.clearLocation();
+      guideHome.weather(null);
+      weatherUiState = 'idle';
+      document.getElementById('weatherText').textContent = guideHome.copy().weather;
+      const detail = document.getElementById('weatherDetail');
+      if (weatherDetailOpen) toggleWeatherDetail();
+      delete detail.dataset.feelsLike;
+      detail.replaceChildren();
+      document.getElementById('weatherArrow').textContent = '';
+      document.getElementById('regionalList').replaceChildren();
+      if (!getRequestedArea()) setRegionalView(true);
+      locationUiState = 'error';
+      lastLocationErrorCode = code;
+      syncLocationCopy();
+      nationwide.locationChanged();
+    }
+
     function initLocation(lowAccuracy = false) {
       if (locationUiState === 'loading') return;
       if (locationWatchId !== null) {
@@ -4363,20 +4191,24 @@
         locationUiState = 'error';
         lastLocationErrorCode = 'unsupported';
         syncLocationCopy();
+        nationwide.locationChanged();
         return;
       }
       locationWatchId = navigator.geolocation.watchPosition(
         pos => {
+          if (!nationwide.valid({lat:pos.coords.latitude,lng:pos.coords.longitude})) {
+            clearLocation(2);
+            return;
+          }
           const firstFix = !locationReady;
           userLat = pos.coords.latitude;
           userLng = pos.coords.longitude;
           locationReady = true;
           locationUiState = 'success';
-          if (firstFix && sightsPanelOpen && !manualSightOrigin) searchNearby('sights');
+          nationwide.locationChanged();
           if (!firstFix && lastAreaFix && haversine(lastAreaFix.lat, lastAreaFix.lng, userLat, userLng) < 100) return;
           lastAreaFix = {lat:userLat, lng:userLng};
-          if (regionalSearch && haversine(userLat, userLng, regionalSearch.lat, regionalSearch.lng) > 5000) setRegionalView(false);
-          guideHome.position(userLat, userLng, firstFix && !manualSightOrigin && document.getElementById('sightPicker').hidden);
+          guideHome.position(userLat, userLng, firstFix);
           const geocodeToken = ++locationGeocodeToken;
           const geocodeLang = currentLang;
           Object.keys(addrCache).forEach(lang => delete addrCache[lang]);
@@ -4408,13 +4240,7 @@
             initLocation(true);
             return;
           }
-          locationReady = false;
-          ++locationGeocodeToken;
-          lastAreaFix = null;
-          setRegionalView(false);
-          locationUiState = 'error';
-          lastLocationErrorCode = err.code;
-          syncLocationCopy();
+          clearLocation(err.code);
         },
         { enableHighAccuracy: !lowAccuracy, timeout: 20000, maximumAge: lowAccuracy ? 60000 : 0 }
       );
@@ -4467,6 +4293,7 @@
     setLang(getPreferredLanguage());
     guideHome.start();
     const requestedArea = getRequestedArea();
+    setRegionalView(!requestedArea);
     if (requestedArea) guideHome.openDrawer("liveSpotsScroll");
     if (requestedArea) loadCrowd(requestedArea);
     initPreviouslyGrantedLocation();

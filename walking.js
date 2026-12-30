@@ -51,14 +51,13 @@ const walkGeometry = (() => {
 const walkGuide = (() => {
   const $ = id => document.getElementById(id);
   const strings = {
-    EN:{walk:'Walk',station:'From Myeongdong Station',gps:'From your location',loading:'Finding a walking route…',start:'Start walking',stop:'End walk',options:'Other routes',waiting:'Waiting for your current location…',weak:'GPS is imprecise. Waiting for a better fix.',lost:'Location unavailable. Check location access and try again.',off:'You appear to be off the route.',reroute:'Recalculate from here',retry:'Try again',arrived:'You have arrived',done:'Done',next:'Next',left:'remaining',min:'min',error:'Walking route unavailable. Try again or choose another route.',missing:'Route geometry is unavailable for this trip.',map:'The map is unavailable. Reload to try again.',close:'Close walking directions',follow:'Follow the marked walking route.',sample:'Local preview',current:'Your location',route:'Walking route'},
-    JA:{walk:'徒歩',station:'明洞駅から',gps:'現在地から',loading:'徒歩経路を検索中…',start:'徒歩案内を開始',stop:'案内を終了',options:'他の経路',waiting:'現在地を確認中…',weak:'位置精度が低いため更新を待っています。',lost:'位置情報を確認して再試行してください。',off:'経路から外れています。',reroute:'現在地から再検索',retry:'再試行',arrived:'目的地に到着しました',done:'完了',next:'次',left:'残り',min:'分',error:'徒歩経路を取得できません。',missing:'この経路の座標を取得できません。',map:'地図を読み込めません。',close:'経路を閉じる',follow:'地図の徒歩経路に沿って進んでください。',sample:'ローカルプレビュー',current:'現在地',route:'徒歩経路'},
-    'ZH-HANS':{walk:'步行',station:'从明洞站出发',gps:'从当前位置出发',loading:'正在查询步行路线…',start:'开始步行',stop:'结束导航',options:'其他路线',waiting:'正在获取当前位置…',weak:'定位精度不足，正在等待更新。',lost:'无法定位，请检查位置权限后重试。',off:'您已偏离路线。',reroute:'从这里重新规划',retry:'重试',arrived:'已到达目的地',done:'完成',next:'下一步',left:'剩余',min:'分钟',error:'暂时无法获取步行路线。',missing:'此路线暂无坐标数据。',map:'地图暂不可用。',close:'关闭步行导航',follow:'请沿地图上的步行路线前进。',sample:'本地预览',current:'当前位置',route:'步行路线'},
-    'ZH-HANT':{walk:'步行',station:'從明洞站出發',gps:'從目前位置出發',loading:'正在搜尋步行路線…',start:'開始步行',stop:'結束導航',options:'其他路線',waiting:'正在取得目前位置…',weak:'定位精確度不足，正在等待更新。',lost:'無法定位，請檢查位置權限後重試。',off:'您已偏離路線。',reroute:'從這裡重新規劃',retry:'重試',arrived:'已抵達目的地',done:'完成',next:'下一步',left:'剩餘',min:'分鐘',error:'暫時無法取得步行路線。',missing:'這條路線暫無座標資料。',map:'暫時無法使用地圖。',close:'關閉步行導航',follow:'請沿著地圖上標示的步行路線前進。',sample:'本機預覽',current:'目前位置',route:'步行路線'}
+    EN:{walk:'Walk',gps:'From your location',loading:'Finding a walking route…',start:'Start walking',stop:'End walk',options:'Other routes',waiting:'Waiting for your current location…',weak:'GPS is imprecise. Waiting for a better fix.',lost:'Location unavailable. Check location access and try again.',off:'You appear to be off the route.',reroute:'Recalculate from here',retry:'Try again',arrived:'You have arrived',done:'Done',next:'Next',left:'remaining',min:'min',error:'Walking route unavailable. Try again or choose another route.',missing:'Route geometry is unavailable for this trip.',map:'The map is unavailable. Reload to try again.',close:'Close walking directions',follow:'Follow the marked walking route.',sample:'Local preview',current:'Your location',route:'Walking route'},
+    JA:{walk:'徒歩',gps:'現在地から',loading:'徒歩経路を検索中…',start:'徒歩案内を開始',stop:'案内を終了',options:'他の経路',waiting:'現在地を確認中…',weak:'位置精度が低いため更新を待っています。',lost:'位置情報を確認して再試行してください。',off:'経路から外れています。',reroute:'現在地から再検索',retry:'再試行',arrived:'目的地に到着しました',done:'完了',next:'次',left:'残り',min:'分',error:'徒歩経路を取得できません。',missing:'この経路の座標を取得できません。',map:'地図を読み込めません。',close:'経路を閉じる',follow:'地図の徒歩経路に沿って進んでください。',sample:'ローカルプレビュー',current:'現在地',route:'徒歩経路'},
+    'ZH-HANS':{walk:'步行',gps:'从当前位置出发',loading:'正在查询步行路线…',start:'开始步行',stop:'结束导航',options:'其他路线',waiting:'正在获取当前位置…',weak:'定位精度不足，正在等待更新。',lost:'无法定位，请检查位置权限后重试。',off:'您已偏离路线。',reroute:'从这里重新规划',retry:'重试',arrived:'已到达目的地',done:'完成',next:'下一步',left:'剩余',min:'分钟',error:'暂时无法获取步行路线。',missing:'此路线暂无坐标数据。',map:'地图暂不可用。',close:'关闭步行导航',follow:'请沿地图上的步行路线前进。',sample:'本地预览',current:'当前位置',route:'步行路线'},
+    'ZH-HANT':{walk:'步行',gps:'從目前位置出發',loading:'正在搜尋步行路線…',start:'開始步行',stop:'結束導航',options:'其他路線',waiting:'正在取得目前位置…',weak:'定位精確度不足，正在等待更新。',lost:'無法定位，請檢查位置權限後重試。',off:'您已偏離路線。',reroute:'從這裡重新規劃',retry:'重試',arrived:'已抵達目的地',done:'完成',next:'下一步',left:'剩餘',min:'分鐘',error:'暫時無法取得步行路線。',missing:'這條路線暫無座標資料。',map:'暫時無法使用地圖。',close:'關閉步行導航',follow:'請沿著地圖上標示的步行路線前進。',sample:'本機預覽',current:'目前位置',route:'步行路線'}
   };
   let trip, watch = null, fixTimer, objects = [], translationId = 0;
   const t = () => strings[currentLang];
-  const station = [126.98632,37.56099];
   // OSM entrance node 10621586186 is shared by the cathedral and its bell tower.
   // Way 617920672 is the mapped footway. Its ends are distinct from the doorway and the API endpoint.
   const cathedralDoor = [126.9871697,37.5635097];
@@ -102,6 +101,7 @@ const walkGuide = (() => {
     guideHome.showPinLabel();
     $('explorer').classList.remove('walking');
     $('walkCard').hidden=true;
+    guideHome.showMarkers(true);
     if (restore) guideHome.restoreCard();
   }
   function draw(s) {
@@ -151,9 +151,10 @@ const walkGuide = (() => {
     $('guideUtilities').hidden=$('placeCard').hidden=true;
     $('walkCard').hidden=false;
     $('walkClose').setAttribute('aria-label',text.close);
-    $('walkOrigin').textContent=text.walk+' · '+(s.fromGPS?text.gps:text.station);
+    $('walkOrigin').textContent=text.walk+' · '+(s.fromGPS?text.gps:nationwide.copy().fromPoint);
     $('walkTitle').textContent=s.target.displayName;
     $('walkOptions').textContent=text.options;
+    $('walkChange').hidden=s.following || s.state==='loading';
     $('walkLocate').textContent=i18n[currentLang].locationCta;
     $('walkLocate').hidden=s.fromGPS || !['missing','error'].includes(s.state);
     let instruction=text[s.state] || '',metric='',next='';
@@ -194,7 +195,13 @@ const walkGuide = (() => {
     action.textContent=s.finalApproach && s.state!=='arrived' ? door.confirm : text[key];
     const credit=$('walkCredit');
     credit.replaceChildren();
-    if (s.data?.source==='osm-public-preview') {
+    if (['map','error','missing'].includes(s.state)) {
+      const fallback=document.createElement('a');
+      fallback.href=kakaoWebRouteUrl('walk',{...s.target,origin:{gps:s.fromGPS}},s.origin[1],s.origin[0]);
+      fallback.textContent=i18n[currentLang].routeTryWeb;
+      fallback.target='_blank';fallback.rel='noopener noreferrer';
+      credit.append(fallback);
+    } else if (s.data?.source==='osm-public-preview') {
       const link=document.createElement('a');
       link.href='https://www.openstreetmap.org/copyright';link.target='_blank';link.rel='noopener';
       link.textContent='© OpenStreetMap contributors';
@@ -266,13 +273,27 @@ const walkGuide = (() => {
       stopWatching();s.following=false;s.state='error';render();
     } finally { clearTimeout(timeout); }
   }
-  function open(target) {
+  function open(target, origin = nationwide.gps()) {
     close(false);
+    if (!origin) {
+      nationwide.pick(true, point=>open(target,point), ()=>guideHome.restoreCard(),
+        guideHome.searchOrigin() || target);
+      return;
+    }
     const s=trip={target:{...target},following:false,door:String(target.kakaoId)==='10327558' ? cathedralDoor : null};
-    // Without a fix this is an explicitly labelled preview from a public station.
-    request(s,locationReady?[userLng,userLat]:station,locationReady);
+    guideHome.showMarkers(false);
+    request(s,[origin.lng,origin.lat],Boolean(origin.gps));
     $('walkClose').focus({preventScroll:true});
   }
+  $('walkChange').onclick=()=>{
+    const s=trip;
+    if (!s || s.following) return;
+    const start={lat:s.origin[1],lng:s.origin[0]};
+    nationwide.pick(true, point=>open(s.target,point), ()=>{
+      if (s.shape) draw(s);
+      else guideHome.center(s.target.lat,s.target.lng);
+    },start);
+  };
   function armTimeout(s) {
     clearTimeout(fixTimer);
     fixTimer=setTimeout(()=>{ if (trip===s && s.following && s.state!=='loading') {s.state='weak';render();} },20000);
@@ -281,7 +302,7 @@ const walkGuide = (() => {
     if (trip!==s || !s.following || s.state==='arrived') return;
     const {latitude,longitude,accuracy}=fix.coords;
     const time=fix.timestamp;
-    if (!Number.isFinite(time) || time < Date.now()-20000 || !Number.isFinite(accuracy) || accuracy>35) {
+    if (!nationwide.valid({lat:latitude,lng:longitude}) || !Number.isFinite(time) || time < Date.now()-20000 || !Number.isFinite(accuracy) || accuracy>35) {
       if (s.state!=='loading') { s.state='weak';render(); }
       return;
     }
@@ -289,7 +310,8 @@ const walkGuide = (() => {
     s.fix=fix;
     armTimeout(s);
     const p=[longitude,latitude];
-    guideHome.position(latitude,longitude,!s.finalApproach);
+    guideHome.position(latitude,longitude,false);
+    if (!s.finalApproach) guideHome.center(latitude,longitude,Math.max(16,guideHome.walkingMap()?.getZoom() || 16));
     if (s.state==='loading') return;
     if (s.needsStart) {
       s.needsStart=false;

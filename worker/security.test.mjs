@@ -35,7 +35,7 @@ async function call(path, init = {}, env = baseEnv) {
 }
 
 {
-  const response = await call('/api/kakao-keyword?query=test&x=127&y=37&radius=5001&size=15');
+  const response = await call('/api/kakao-keyword?query=test&x=127&y=37&radius=20001&size=15');
   assert.equal(response.status, 400);
 }
 
@@ -137,4 +137,31 @@ async function call(path, init = {}, env = baseEnv) {
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), allowedOrigin);
 }
 
+{
+  const original = globalThis.fetch;
+  const env = {...baseEnv, KAKAO_REST_KEY:'test'};
+  let sent;
+  globalThis.fetch = async url => {
+    sent = new URL(url).searchParams;
+    return Response.json({documents:[]});
+  };
+  try {
+    const search = path => call('/api/kakao-' + path,{},env);
+    assert.equal((await search('keyword?query=Busan&scope=national')).status,200);
+    assert.equal(sent.get('sort'),'accuracy');
+    for (const key of ['x','y','radius','rect']) assert.equal(sent.has(key),false);
+    assert.equal((await search('category?code=SW8&x=129&y=35&radius=20000')).status,200);
+    assert.equal(sent.get('category_group_code'),'SW8');
+    assert.equal(sent.get('radius'),'20000');
+    const area = 'category?scope=area&code=CE7&x=129&y=35&rect=';
+    assert.equal((await search(area+'128.9,34.9,129.1,35.1')).status,200);
+    assert.equal(sent.get('rect'),'128.9,34.9,129.1,35.1');
+    assert.equal(sent.has('radius'),false);
+    for (const rect of ['','1,2,3,4','128,34,127,36','128,34,128.1,35','128,34,129,NaN']) {
+      assert.equal((await search(area+rect)).status,400);
+    }
+    assert.equal((await search('category?code=SW8&scope=national')).status,400);
+    assert.equal((await search('keyword?query=food')).status,400);
+  } finally {globalThis.fetch = original;}
+}
 console.log('Worker security tests passed.');

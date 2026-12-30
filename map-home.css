@@ -22,6 +22,10 @@
 #sightCrosshair {position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);pointer-events:none;width:18px;height:24px;background:#006e60;clip-path:polygon(50% 100%,0 42%,4% 20%,20% 4%,50% 0,80% 4%,96% 20%,100% 42%);}
 #sightCrosshair::after {content:'';position:absolute;top:4px;left:5px;width:8px;height:8px;border-radius:50%;background:white;}
 #explorer.picking-sight :is(.map-chips,#placeSearch,#menuToggle,#guideUtilities,#placeCard,#walkCard) {visibility:hidden;}
+#explorer.picking-sight :is(#placeSearch,.map-chips) {display:none;}
+#explorer.picking-sight .map-stage {grid-template-rows:0 minmax(0,1fr);}
+#explorer.picking-sight .guide-header .language-picker {margin-left:auto;}
+#explorer.picking-sight #menuToggle {display:none;}
 #explorer.picking-sight :is(#guideUtilities,#placeCard,#walkCard) {display:none;}
 #sightPicker p {margin:0 0 8px;color:#17344a;}
 #sightPicker button,#sightOriginTools button {min-height:42px;padding:7px 14px;border-radius:10px;background:white;border:1px solid #a4c4bc;color:#164d43;font:600 .9rem system-ui;cursor:pointer;}
@@ -34,6 +38,14 @@
 .zoom-controls {position:absolute;right:16px;bottom:40px;display:grid;border:1px solid #c5cfca;border-radius:15px;overflow:hidden;box-shadow:0 2px 6px #163c3524;}
 .zoom-controls button {background:#fff;border:none;color:#17324b;width:42px;height:42px;font:600 24px/1 system-ui!important;}
 .zoom-controls button+button {border-top:1px solid #d7dedc;}
+#searchArea {position:absolute;z-index:1;top:74px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px 17px;border-radius:24px;border:1px solid #b6cec6;background:#fff;color:#006e60;font-weight:700!important;box-shadow:0 2px 7px #173a3622;}
+#explorer:is(.picking-sight,.walking) #searchArea {display:none;}
+#sightPicker:not([hidden]),#sightOriginTools:not([hidden]) {display:flex;gap:6px;flex-wrap:wrap;}
+#sightPicker p {flex-basis:100%;}
+#sightPicker button,#sightOriginTools button {flex:auto;padding-inline:8px;}
+#rp .rp-title-wrap {min-width:0;}
+#rpTitle {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#rpCount {max-width:35%;white-space:normal;text-align:right;}
 #mapMessage {position:absolute;z-index:2;left:50%;top:22%;transform:translateX(-50%);max-width:90%;background:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 3px 12px #2333;}
 .guide-pin {width:32px;height:32px;position:relative;display:grid;place-items:center;color:white;background:#097b63;border:2px solid white;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);box-shadow:0 2px 6px #28463b66;cursor:pointer;}
 .guide-pin svg {transform:rotate(45deg);width:17px!important;height:17px!important;}
@@ -80,10 +92,12 @@
   .guide-header .language-picker {grid-column:2;}
   .guide-header #menuToggle {grid-column:3;}
   .map-stage {display:grid;grid-template-rows:auto minmax(0,1fr);}
+  #searchArea {top:54px;}
   .map-window {position:relative;inset:auto;grid-row:2;min-height:0;}
   .map-chips {position:static;grid-row:1;grid-column:1;transform:none;background:#fff;display:flex;justify-content:center;gap:5px;padding:0 8px 9px;overflow:auto;}
   .map-chips button {justify-content:center;gap:5px;padding:7px 9px;font-size:13px;border-radius:18px;box-shadow:none;}
   .map-chips button svg {width:16px!important;height:16px!important;}
+  .map-chips {justify-content:safe center;}
   .guide-dock {border-radius:18px 18px 0 0;box-shadow:0 -3px 13px #193a3214;padding-top:16px;}
   .guide-dock::before {content:'';position:absolute;top:6px;left:calc(50% - 15px);width:30px;height:3px;border-radius:2px;background:#bcc7c3;}
   #guideUtilities {display:grid;grid-template-columns:1fr auto;gap:6px;}
@@ -106,6 +120,8 @@
 .walk-actions button {border:1px solid #b6cbc6;background:white;color:#17443a;border-radius:12px;padding:9px 16px;}
 #walkAction {color:white;background:#006e60;border-color:#006e60;font-weight:700;}
 #walkClose {font-size:24px;}
+#walkCredit a {color:#006e60;}
+.route-hero .view-on-map {display:block;margin-top:10px;}
 .walk-pin {display:grid;place-items:center;width:24px;height:24px;background:#153b42;color:white;border:2px solid white;border-radius:50%;font:bold 12px system-ui;box-shadow:0 1px 4px #3446;}
 #walkCard {max-height:42dvh;overflow:auto;}
 #walkEntranceNote {margin:3px 0;padding:6px 9px;border-left:3px solid #ab4c20;background:#fff6ed;font-size:.82rem;line-height:1.4;}
